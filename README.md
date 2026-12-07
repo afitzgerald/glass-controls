@@ -1,6 +1,6 @@
 # glass-controls
 
-Row menus, confirmations and a toolbar Refresh button for Tauri apps whose UI is mostly plain JavaScript. The controls are Vue 3 components built on [Reka UI](https://reka-ui.com). A small mount API lets non-Vue code open them. `tokens.css` defines the shared chrome material and a solid high-contrast fallback.
+Row menus, confirmations and a toolbar Refresh button for Tauri apps, plus shared Liquid Glass–style chrome tokens. The controls are Vue 3 components built on [Reka UI](https://reka-ui.com). A small mount API also lets non-Vue code open them. `tokens.css` defines the shared chrome material and a solid high-contrast fallback.
 
 The package ships source. Your app compiles it with Vite and `@vitejs/plugin-vue`, so the app keeps a single Vue runtime.
 
@@ -23,7 +23,7 @@ Load `tokens.css` before your own stylesheet. Each role is a set of variables:
 
 ### Pressed fill, hairline, size and type
 
-Variables that both apps repeated with different literals. Use them for chrome only. Body, diff and terminal text keep their own sizes and colours.
+Shared values for common chrome. Use them for chrome only. Body, diff and terminal text keep their own sizes and colours.
 
 | Variable | Default | Solid fallback | Use |
 | --- | --- | --- | --- |
@@ -35,7 +35,7 @@ Variables that both apps repeated with different literals. Use them for chrome o
 | `--chrome-font-label` | `13px` | same | Menu rows, group headings, sheet text |
 | `--chrome-font-nav` | `17px` | same | Phone navigation title and bar buttons |
 
-The apps keep their own control radii (5 to 16px, no common value), selected-row tint, accent colours and focus colour where they follow the system accent.
+Control radii, selected-row tint, accent colours and a focus colour that follows the system accent stay with each app.
 
 ### Scroll edge
 
@@ -84,7 +84,7 @@ Use `light-dark()`-compatible colour schemes: set `color-scheme: light dark`, or
 | `--chrome-slide-from` | `100%` | `0%` | Start offset of a bottom sheet | phone confirmation |
 | `--chrome-busy-opacity` | `1` | `.45` | Opacity of a busy control's icon | busy Refresh icon |
 
-The apps repeat `.1` to `.15s` for small state changes, `.16` to `.22s` for panels and `.75` to `1s` for spinners, so the tokens use `.12s`, `.18s` and `1s`. Each surface opens from its origin: a menu scales from the anchor (`--reka-dropdown-menu-content-transform-origin`), a centered sheet fades and scales, and a phone sheet slides up from the bottom edge. Exits use the same distance and `--chrome-ease`. The keyframes animate the `scale`, `translate` and `opacity` properties, so the centering `transform` stays untouched.
+Small state changes use `.12s`, panels `.18s` and spinners `1s`. Each surface opens from its origin: a menu scales from the anchor (`--reka-dropdown-menu-content-transform-origin`), a centered sheet fades and scales, and a phone sheet slides up from the bottom edge. Exits use the same distance and `--chrome-ease`. The keyframes animate the `scale`, `translate` and `opacity` properties, so the centering `transform` stays untouched.
 
 Reduced motion applies under `prefers-reduced-motion: reduce` and when the page sets `<html data-motion="reduce">`. Set the attribute yourself in WebViews that don't expose the media feature. The rules:
 
@@ -94,40 +94,6 @@ Reduced motion applies under `prefers-reduced-motion: reduce` and when the page 
 - Focus, initial focus and focus restoration don't depend on motion.
 
 Write your own transitions as `transition: transform var(--chrome-duration) var(--chrome-ease)`. Under reduced motion they run for `0s`.
-
-### Adopting the tokens
-
-App A (the larger app) and App B (the smaller one), both under `ui/`. Switch each rule to the tokens, then delete the listed `prefers-reduced-motion` block.
-
-| File:line | Now | Becomes |
-| --- | --- | --- |
-| App A `app.css:145` | `animation: spin 1s linear infinite` | `spin var(--chrome-spin-duration) linear infinite` |
-| App A `app.css:212` | `animation: spin 1s linear infinite` | `spin var(--chrome-spin-duration) linear infinite` |
-| App A `app.css:266` | `transition: width .16s ease-out` | `width var(--chrome-duration) var(--chrome-ease)` |
-| App A `app.css:930` | `transition: transform .18s ease-out` | `transform var(--chrome-duration) var(--chrome-ease)` |
-| App A `settings.css:183` | `transition: transform .15s ease` | `transform var(--chrome-duration-fast) var(--chrome-ease)` |
-| App A `settings.css:537` | `transition: transform .16s ease-out` | `transform var(--chrome-duration) var(--chrome-ease)` |
-| App A `review.css:243` | `animation: pr-label-spin .75s linear infinite` | `pr-label-spin var(--chrome-spin-duration) linear infinite` |
-| App A `review.css:535` | `animation: check-clock-spin 1.5s linear infinite` | `check-clock-spin calc(var(--chrome-spin-duration) * 1.5) linear infinite` |
-| App A `review.css:1732` | `transition: transform .15s` | `transform var(--chrome-duration-fast) var(--chrome-ease)` |
-| App A `review.css:1838` | `transition: transform .1s` | `transform var(--chrome-duration-fast) var(--chrome-ease)` |
-| App A `review.css:1917` | `transition: transform .12s` | `transform var(--chrome-duration-fast) var(--chrome-ease)` |
-| App B `mac-toolbar.css:189` | `animation: mac-spin .8s linear infinite` | `mac-spin var(--chrome-spin-duration) linear infinite` |
-| App B `style.css:40` | `animation: phone-spin .8s linear infinite` | `phone-spin var(--chrome-spin-duration) linear infinite` |
-| App B `phone-drawer.css:4` | `transition: translate .22s ease-out` | `translate var(--chrome-duration) var(--chrome-ease)` |
-
-Redundant `prefers-reduced-motion` blocks after the switch:
-
-| File:line | Block | Note |
-| --- | --- | --- |
-| App A `app.css:214-216` | `.sync-spinner, .mac #refresh.spinning::before { animation: none }` | Stops spinning through the token. |
-| App A `settings.css:190-192` | `.settings-switch::before { transition: none }` | Duration is `0s`. |
-| App A `review.css:246` | `.pr-label-progress { animation: none }` | Stops spinning through the token. |
-| App A `review.css:537` | `.phone-check-status.pending .ui-icon { animation: none }` | Stops spinning through the token. |
-| App B `mac-toolbar.css:192` | `.mac-spinner { animation-duration: 3s }` | Replaced by a still spinner, as the guidance asks. |
-| App B `style.css:43` | `#phone-connection.connecting::before { animation-duration: 3s }` | Same. |
-
-Leave `review.css:1901` (`detail-loading-appear`, a `0s` delay that hides a loader for .4s) as it is: it is a delay, not movement. App A `app.css:931` and `932` (`transition: none` while swiping) stay. Load `tokens.css` before the app stylesheet and set `data-motion` where the WebView lacks the media feature.
 
 ## Reduce transparency preference
 
