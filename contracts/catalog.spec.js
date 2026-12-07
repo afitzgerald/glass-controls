@@ -64,14 +64,14 @@ test("catalog renders every role and control in each state", async ({ page }, in
     await page.locator("#motion-demo").screenshot({ path: `${name}.png` });
     await page.getByRole("button", { name: "Menu", exact: true }).click();
     await expect(page.getByRole("menu", { name: "Motion menu" })).toBeVisible();
-    await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished)));
+    await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.timeline === document.timeline && a.effect.getTiming().iterations !== Infinity).map(a => a.finished)));
     await page.screenshot({ path: `${name}-menu.png`, fullPage: true });
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toHaveCount(0);
     for (const [button, suffix] of [["Centered sheet", "sheet"], ["Phone sheet", "phone"]]) {
       await page.getByRole("button", { name: button }).click();
       await expect(page.getByRole("dialog", { name: "Motion sheet" })).toBeVisible();
-      await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished)));
+      await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.timeline === document.timeline && a.effect.getTiming().iterations !== Infinity).map(a => a.finished)));
       await page.screenshot({ path: `${name}-${suffix}.png` });
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).toHaveCount(0);

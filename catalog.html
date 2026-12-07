@@ -68,6 +68,16 @@
     width: min(100%, 380px); height: 150px; margin: 0 auto; border-radius: var(--sheet-radius-phone) var(--sheet-radius-phone) 0 0;
     border-bottom: 0; top: 0;
   }
+  /* Chrome tokens: scroll edge under a sticky header, pressed fill, hairline, toolbar height, hit target and type. */
+  .scroller { height: 190px; overflow: auto; border-radius: 10px; background: Canvas; color: CanvasText; }
+  .scroller header {
+    position: sticky; top: 0; display: flex; align-items: center; gap: 8px; height: var(--chrome-toolbar-height); padding: 0 12px;
+    background: Canvas; --scroll-edge-base: Canvas; font-size: var(--chrome-font-nav); font-weight: 600;
+  }
+  .scroller header button { min-height: var(--chrome-hit-target); min-width: var(--chrome-hit-target); border: 0; border-radius: 999px; background: transparent; color: inherit; font-size: var(--chrome-font-label); }
+  .scroller header button:active, .scroller header button.pressed { background: var(--chrome-pressed); }
+  .scroller p { margin: 0; padding: 7px 12px; border-bottom: 1px solid var(--chrome-hairline); font-size: var(--chrome-font-label); }
+  .scroller p small { font-size: var(--chrome-font-caption); opacity: .7; }
   .row { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; position: relative; }
   .phone-stage { padding-bottom: 0; display: flex; align-items: flex-end; min-height: 200px; }
   .phone-stage .sheet { align-self: flex-end; width: 100%; }
@@ -112,6 +122,14 @@
   <p style="position: absolute; top: 20px; left: 20px">Sheet (phone bottom sheet)</p>
   <div class="scrim phone"></div>
   <div class="sheet bottom"><h3>Settings</h3><p>Top corners use the phone radius.</p></div>
+</section>
+
+<section id="scroll-edge" class="stage">
+  <p>Scroll edge, pressed fill and hairline</p>
+  <div class="scroller">
+    <header class="chrome-scroll-edge"><span>Title</span><button class="pressed" aria-pressed="true">Pressed</button><button>Idle</button></header>
+    <script>document.write(Array.from({ length: 14 }, (_, i) => `<p>Row ${i + 1} <small>caption</small></p>`).join(""))</script>
+  </div>
 </section>
 
 <section id="motion-demo" class="stage">

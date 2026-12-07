@@ -7,7 +7,7 @@ The package ships source. Your app compiles it with Vite and `@vitejs/plugin-vue
 ## Install
 
 ```sh
-npm install vue reka-ui github:afitzgerald/glass-controls#v0.3.0
+npm install vue reka-ui github:afitzgerald/glass-controls#v0.4.0
 ```
 
 ## Tokens
@@ -20,6 +20,42 @@ Load `tokens.css` before your own stylesheet. Each role is a set of variables:
 | Popover | Transient choices: menus, popovers | `--popover-` `fill`, `fg`, `border`, `radius`, `shadow`, `blur`, `selected` |
 | Sheet | Modal panels over a scrim: dialogs, settings and create sheets, confirmations, phone bottom sheets | `--sheet-` `fill`, `fg`, `border`, `radius`, `shadow`, `blur`, `scrim`, `radius-phone` (top corners of a bottom sheet), `scrim-phone` (and `solid`) |
 | State | Every focusable or disableable control | `--chrome-focus` (colour), `--chrome-focus-width`, `--chrome-focus-offset`, `--chrome-hover`, `--chrome-disabled-opacity` |
+
+### Pressed fill, hairline, size and type
+
+Variables that both apps repeated with different literals. Use them for chrome only. Body, diff and terminal text keep their own sizes and colours.
+
+| Variable | Default | Solid fallback | Use |
+| --- | --- | --- | --- |
+| `--chrome-pressed` | 10% black / 12% white | 24% black / 28% white; `Highlight` in forced colours | Background of a pressed button or row (`:active`), over any surface |
+| `--chrome-hairline` | `CanvasText` at 12% | `CanvasText` | Colour of a 1px separator between chrome areas |
+| `--chrome-toolbar-height` | `36px` | same | Height of a toolbar control group |
+| `--chrome-hit-target` | `44px` | same | Minimum touch target |
+| `--chrome-font-caption` | `11px` | same | Status lines, counts, quota labels |
+| `--chrome-font-label` | `13px` | same | Menu rows, group headings, sheet text |
+| `--chrome-font-nav` | `17px` | same | Phone navigation title and bar buttons |
+
+The apps keep their own control radii (5 to 16px, no common value), selected-row tint, accent colours and focus colour where they follow the system accent.
+
+### Scroll edge
+
+Where content scrolls under a header, add `chrome-scroll-edge` to the header and set `--scroll-edge-base` to the header's fill. The header must be positioned (`position: sticky` or `absolute`) and sit inside the scroller. A fade of that colour, blurred, shows below it:
+
+```css
+.my-header { position: sticky; top: 0; background: var(--panel); --scroll-edge-base: var(--panel); }
+```
+
+```html
+<header class="my-header chrome-scroll-edge">…</header>
+```
+
+| Variable | Default | Solid fallback |
+| --- | --- | --- |
+| `--scroll-edge-height` | `20px` | `1px` |
+| `--scroll-edge-blur` | `blur(4px)` | `none` |
+| `--scroll-edge-mask` | `linear-gradient(#000, transparent)` | `none` |
+
+The edge is invisible at the top of the scroller and fades in over the first `--scroll-edge-height` of scroll (a scroll-driven animation, so it is not time-based and reduced motion does not change it). Where scroll-driven animations are missing, the edge always shows. The solid fallback replaces the fade with a 1px `CanvasText` line.
 
 Content that people read or edit, such as diffs, terminals and forms, keeps its own opaque background. Don't use these tokens for it.
 
@@ -164,7 +200,7 @@ Each scenario also fails on any `console.error` or uncaught page error. Apps tes
 
 ## Catalog
 
-`npm run catalog` serves `catalog.html` with Vite. It shows each role over a busy background, the controls, a Motion section and Reduce transparency and Reduce motion toggles. Follow the system light/dark setting.
+`npm run catalog` serves `catalog.html` with Vite. It shows each role over a busy background, the controls, a scroll-edge section (scroll edge, pressed fill, hairline, sizes and type), a Motion section and Reduce transparency and Reduce motion toggles. Follow the system light/dark setting.
 
 ## License
 

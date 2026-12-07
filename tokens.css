@@ -12,6 +12,21 @@
   --chrome-focus-offset: 2px;
   --chrome-hover: light-dark(#0000000d, #ffffff14);
   --chrome-disabled-opacity: .62;
+  --chrome-pressed: light-dark(#0000001a, #ffffff1f);   /* fill of a pressed button or row (:active), over any surface */
+  --chrome-hairline: var(--chrome-edge, color-mix(in srgb, CanvasText 12%, transparent)); /* 1px separator between chrome areas */
+
+  /* Size and type for chrome only (toolbars, menus, sheets, tab bars). Body, diff and terminal text keep their own. */
+  --chrome-toolbar-height: 36px;  /* a toolbar control group */
+  --chrome-hit-target: 44px;      /* minimum touch target */
+  --chrome-font-caption: 11px;    /* status lines, counts, quota labels */
+  --chrome-font-label: 13px;      /* menu rows, group headings, sheet text */
+  --chrome-font-nav: 17px;        /* phone navigation title and bar buttons */
+
+  /* Scroll edge: where content scrolls under a header. A soft fade of the surface colour, blurred, below the header; solid mode shows a 1px edge instead.
+     Set --scroll-edge-base to the header's own fill. Apply .chrome-scroll-edge to a positioned (sticky) header. */
+  --scroll-edge-height: 20px;
+  --scroll-edge-blur: var(--chrome-nofilter, blur(4px));
+  --scroll-edge-mask: linear-gradient(#000, transparent);
 
   --popover-fill: light-dark(
     color-mix(in srgb, #f6f6f6 var(--chrome-mix, 92%), transparent),
@@ -78,6 +93,8 @@
     --chrome-mix: 100%; --chrome-nofilter: none; --chrome-edge: CanvasText;
     --chrome-hover: light-dark(#0000001f, #ffffff2e);
     --chrome-focus-width: 3px;
+    --chrome-pressed: light-dark(#0000003d, #ffffff47);
+    --scroll-edge-height: 1px; --scroll-edge-mask: none;
     --popover-selected: light-dark(#cde3ff, #234c73);
     --control-group-selected: light-dark(#0003, #fff3);
     --sheet-scrim: light-dark(#0005, #0007);
@@ -88,6 +105,8 @@
   --chrome-mix: 100%; --chrome-nofilter: none; --chrome-edge: CanvasText;
   --chrome-hover: light-dark(#0000001f, #ffffff2e);
   --chrome-focus-width: 3px;
+  --chrome-pressed: light-dark(#0000003d, #ffffff47);
+  --scroll-edge-height: 1px; --scroll-edge-mask: none;
   --popover-selected: light-dark(#cde3ff, #234c73);
   --control-group-selected: light-dark(#0003, #fff3);
   --sheet-scrim: light-dark(#0005, #0007);
@@ -95,7 +114,7 @@
 }
 @media (forced-colors: active) {
   :root {
-    --chrome-focus: Highlight; --chrome-hover: Highlight;
+    --chrome-focus: Highlight; --chrome-hover: Highlight; --chrome-pressed: Highlight;
     --chrome-disabled-opacity: 1; /* GrayText already marks a disabled control */
     --popover-fg: CanvasText; --popover-selected: Highlight;
     --control-group-solid: Canvas; --control-group-fg: CanvasText; --control-group-selected: Highlight;
@@ -104,3 +123,19 @@
     --sheet-scrim-phone: color-mix(in srgb, CanvasText 45%, transparent);
   }
 }
+
+/* Scroll edge: hidden at the top of the scroller, fully shown after one --scroll-edge-height of scroll.
+   Without scroll-driven animations the edge always shows. */
+.chrome-scroll-edge::after {
+  content: ""; position: absolute; inset: 100% 0 auto; height: var(--scroll-edge-height); pointer-events: none;
+  background: linear-gradient(var(--chrome-edge, var(--scroll-edge-base, Canvas)), transparent);
+  -webkit-backdrop-filter: var(--scroll-edge-blur); backdrop-filter: var(--scroll-edge-blur);
+  -webkit-mask-image: var(--scroll-edge-mask); mask-image: var(--scroll-edge-mask);
+}
+@supports (animation-timeline: scroll()) {
+  .chrome-scroll-edge::after {
+    opacity: 0; animation: chrome-scroll-edge linear both;
+    animation-timeline: scroll(nearest block); animation-range: 0 var(--scroll-edge-height);
+  }
+}
+@keyframes chrome-scroll-edge { to { opacity: 1; } }
