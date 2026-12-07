@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shared controls contract fixture</title>
+<link rel="stylesheet" href="/tokens.css">
+<style>
+  main { margin: 48px auto; width: min(600px, calc(100vw - 48px)); }
+  dialog { box-sizing: border-box; width: 430px; max-width: 90vw; height: 210px; overflow: hidden; }
+</style>
+<main>
+  <button id="row" aria-haspopup="menu">Session actions</button>
+  <button id="outside">Outside control</button>
+  <button id="delete">Delete session</button>
+  <button id="settings">Open settings</button>
+  <button id="refresh-slot">Replace with Refresh</button>
+  <div id="inline"></div>
+</main>
+<dialog aria-label="Settings" id="settings-dialog">
+  <button id="nested-delete">Delete from settings</button>
+  <button popovertarget="popover">Choose template</button>
+  <div id="popover" popover></div>
+</dialog>
+<script type="module">
+  import { createRowMenu, mountPhoneRowMenu, confirmAction, mountToolbarRefresh } from "/menu.js";
+
+  const byId = id => document.getElementById(id);
+  const settings = byId("settings-dialog");
+  const row = byId("row");
+  const menu = createRowMenu();
+  const events = {
+    selections: [], menuCloses: [], lastBounds: [], mounts: [], refreshes: [],
+    confirmations: [], confirmCalls: 0, hostEscapes: 0, parentCancels: 0,
+  };
+  window.events = events;
+
+  function openRowMenu(keyboard) {
+    menu.open({
+      label: "Session actions",
+      anchor: () => row.getBoundingClientRect(),
+      keyboard,
+      items: [
+        [{ label: "Unavailable", disabled: true }, {
+          label: "Details", onSelect: () => events.selections.push("details"),
+        }],
+        [{ label: "Move to", children: [[
+          { label: "Archive", onSelect: () => events.selections.push("archive") },
+        ]] }],
+      ],
+      onBounds: bounds => { events.lastBounds = bounds; },
+      onClose: restore => {
+        events.menuCloses.push(restore);
+        if (restore) row.focus();
+      },
+    });
+  }
+  row.addEventListener("contextmenu", event => {
+    event.preventDefault();
+    openRowMenu(false);
+  });
+  row.addEventListener("keydown", event => {
+    if (event.key !== "F10" || !event.shiftKey) return;
+    event.preventDefault();
+    openRowMenu(true);
+  });
+
+  byId("settings").onclick = () => settings.showModal();
+  window.mountInline = (id, label, choice) => {
+    return mountPhoneRowMenu(byId(id), {
+      label,
+      items: [{ label: choice, onSelect: () => events.selections.push(choice) }],
+      onReady: () => events.mounts.push([label, "ready"]),
+      onClose: () => events.mounts.push([label, "close"]),
+    });
+  };
+  const popover = byId("popover");
+  let unmountTemplate;
+  popover.addEventListener("beforetoggle", event => {
+    if (event.newState !== "closed") return;
+    unmountTemplate?.();
+    unmountTemplate = undefined;
+  });
+  popover.addEventListener("toggle", event => {
+    if (event.newState !== "open" || !popover.matches(":popover-open")) return;
+    unmountTemplate = window.mountInline("popover", "Templates", "Blank template");
+  });
+
+  window.beginConfirmation = (options = {}) => confirmAction({
+    title: "Delete session?",
+    description: "This permanently deletes the session.",
+    confirmLabel: "Delete session",
+    destructive: true,
+    ...options,
+  }).then(result => {
+    events.confirmations.push(result);
+    return result;
+  });
+  for (const id of ["delete", "nested-delete"]) {
+    byId(id).onclick = event => window.beginConfirmation({ trigger: event.currentTarget });
+  }
+  window.beginPendingConfirmation = () => window.beginConfirmation({
+    trigger: byId("delete"),
+    onConfirm: () => {
+      events.confirmCalls++;
+      return new Promise((resolve, reject) => {
+        window.completePending = () => resolve();
+        window.failPending = () => reject(new Error("Could not delete session"));
+      });
+    },
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") events.hostEscapes++;
+  });
+  settings.addEventListener("cancel", () => events.parentCancels++);
+
+  window.mountRefresh = () => {
+    const trigger = byId("refresh-slot");
+    // Swap the old control for a focusable slot, as a host can do during cutover.
+    const slot = document.createElement("span");
+    slot.tabIndex = -1;
+    trigger.replaceWith(slot);
+    slot.focus();
+    return mountToolbarRefresh(slot, {
+      id: "refresh",
+      title: "Refresh",
+      "aria-label": "Refresh",
+      "data-action": "refresh",
+      icon: '<svg viewBox="0 0 10 10"><path d="M1 1h8v8H1z"/></svg>',
+      disabled: false,
+      onClick: event => events.refreshes.push(event.currentTarget.id),
+    }).id;
+  };
+</script>
