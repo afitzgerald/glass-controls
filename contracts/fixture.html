@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shared controls contract fixture</title>
+<script src="/chrome-boot.js" data-key="contract.solidChrome"></script>
 <link rel="stylesheet" href="/tokens.css">
 <style>
   main { margin: 48px auto; width: min(600px, calc(100vw - 48px)); }
@@ -22,7 +23,8 @@
   <div id="popover" popover></div>
 </dialog>
 <script type="module">
-  import { createRowMenu, mountPhoneRowMenu, confirmAction, mountToolbarRefresh } from "/menu.js";
+  import { createRowMenu, mountPhoneRowMenu, confirmAction, mountToolbarRefresh, chromePreference } from "/menu.js";
+  window.chromePref = chromePreference("contract.solidChrome");
 
   const byId = id => document.getElementById(id);
   const settings = byId("settings-dialog");

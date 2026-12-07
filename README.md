@@ -7,19 +7,23 @@ The package ships source. Your app compiles it with Vite and `@vitejs/plugin-vue
 ## Install
 
 ```sh
-npm install vue reka-ui github:afitzgerald/glass-controls#v0.1.0
+npm install vue reka-ui github:afitzgerald/glass-controls#v0.2.0
 ```
 
 ## Tokens
 
-Load `tokens.css` before your own stylesheet. It defines two roles:
+Load `tokens.css` before your own stylesheet. Each role is a set of variables:
 
-- **Popover:** transient choices such as menus, popovers and confirmations. Variables are `--popover-fill`, `-fg`, `-border`, `-radius`, `-shadow`, `-blur` and `-selected`.
-- **Control group:** persistent actions and destinations such as toolbars and tab bars. Variables are `--control-group-fill`, `-fg`, `-border`, `-radius`, `-shadow`, `-blur` and `-selected`.
+| Role | Use | Variables |
+| --- | --- | --- |
+| Control group | Persistent actions and destinations: toolbars, tab bars | `--control-group-` `fill`, `fg`, `border`, `radius`, `shadow`, `blur`, `selected` (and `solid`, the opaque base) |
+| Popover | Transient choices: menus, popovers | `--popover-` `fill`, `fg`, `border`, `radius`, `shadow`, `blur`, `selected` |
+| Sheet | Modal panels over a scrim: dialogs, settings and create sheets, confirmations, phone bottom sheets | `--sheet-` `fill`, `fg`, `border`, `radius`, `shadow`, `blur`, `scrim`, `radius-phone` (top corners of a bottom sheet), `scrim-phone` (and `solid`) |
+| State | Every focusable or disableable control | `--chrome-focus` (colour), `--chrome-focus-width`, `--chrome-focus-offset`, `--chrome-hover`, `--chrome-disabled-opacity` |
 
 Content that people read or edit, such as diffs, terminals and forms, keeps its own opaque background. Don't use these tokens for it.
 
-The solid fallback makes fills opaque, strengthens borders and removes the backdrop filter. It applies under `prefers-reduced-transparency: reduce`, `prefers-contrast: more` or `forced-colors: active`, and when the page sets `<html data-chrome="solid">`. Set that attribute yourself in WebViews that don't expose the media features.
+The solid fallback makes fills opaque, strengthens borders and scrims, thickens the focus ring and removes the backdrop filter. It applies under `prefers-reduced-transparency: reduce`, `prefers-contrast: more` or `forced-colors: active`, and when the page sets `<html data-chrome="solid">`. Forced colors also maps every token to a system colour. Set the attribute yourself in WebViews that don't expose the media features.
 
 Rules that keep their own colours can still follow the fallback. Use these hooks:
 
@@ -30,6 +34,24 @@ border: 1px solid var(--chrome-edge, #8886);
 ```
 
 Use `light-dark()`-compatible colour schemes: set `color-scheme: light dark`, or a single scheme, on the root.
+
+## Reduce transparency preference
+
+```js
+import { chromePreference } from "glass-controls";
+const pref = chromePreference("myapp.solidChrome"); // localStorage key
+pref.get();      // boolean; false when storage is unavailable
+pref.set(true);  // saves, then applies; storage errors are swallowed
+pref.apply();    // sets or clears <html data-chrome="solid"> from the saved value
+```
+
+It also applies when another window changes the key (`storage` event). To avoid a flash of translucent chrome, load the boot script in `<head>`, before the CSS, with the same key:
+
+```html
+<script src="chrome-boot.js" data-key="myapp.solidChrome"></script>
+```
+
+With Vite, import it as `glass-controls/chrome-boot.js?url` or copy it into `public/`.
 
 ## Controls
 
@@ -75,7 +97,13 @@ npx playwright install chromium webkit
 npm test
 ```
 
+`npm test` also renders `catalog.html` and writes a screenshot of every role, the menu and the confirmation, in light and dark and in default and solid, to `catalog/<browser>/*.png` (gitignored).
+
 Each scenario also fails on any `console.error` or uncaught page error. Apps test their own command wiring and native behaviour separately.
+
+## Catalog
+
+`npm run catalog` serves `catalog.html` with Vite. It shows each role over a busy background, the controls, and a Reduce transparency toggle. Follow the system light/dark setting.
 
 ## License
 

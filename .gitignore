@@ -2,3 +2,4 @@ node_modules/
 .contract-build/
 test-results/
 playwright-report/
+catalog/

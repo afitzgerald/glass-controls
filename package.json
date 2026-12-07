@@ -1,17 +1,19 @@
 {
   "name": "glass-controls",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Vue row menus, confirmations and toolbar controls with shared chrome tokens for Tauri WebViews.",
   "license": "MIT",
   "private": true,
   "type": "module",
   "exports": {
     ".": "./menu.js",
-    "./tokens.css": "./tokens.css"
+    "./tokens.css": "./tokens.css",
+    "./chrome-boot.js": "./chrome-boot.js"
   },
   "files": ["*.js", "*.vue", "*.css", "!vite.config.js", "!playwright.config.js"],
   "scripts": {
     "build:contracts": "vite build",
+    "catalog": "vite --open /catalog.html",
     "test": "npm run build:contracts && playwright test"
   },
   "peerDependencies": {

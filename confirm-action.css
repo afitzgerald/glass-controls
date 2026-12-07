@@ -2,8 +2,10 @@
   position: fixed;
   inset: 0;
   z-index: 10000;
-  background: rgba(0, 0, 0, .35);
+  background: var(--sheet-scrim);
 }
+
+.pilot-confirm-backdrop:has(+ .pilot-confirm-mobile) { background: var(--sheet-scrim-phone); }
 
 .pilot-confirm {
   --confirm-surface: Canvas;
@@ -20,13 +22,13 @@
   max-height: calc(100dvh - 32px);
   overflow: auto;
   padding: 20px;
-  border: 1px solid var(--popover-border);
-  border-radius: 14px;
-  background: var(--popover-fill);
-  box-shadow: 0 16px 48px #0004;
-  color: var(--popover-fg);
-  -webkit-backdrop-filter: var(--popover-blur);
-  backdrop-filter: var(--popover-blur);
+  border: 1px solid var(--sheet-border);
+  border-radius: var(--sheet-radius);
+  background: var(--sheet-fill);
+  box-shadow: var(--sheet-shadow);
+  color: var(--sheet-fg);
+  -webkit-backdrop-filter: var(--sheet-blur);
+  backdrop-filter: var(--sheet-blur);
   font: 13px/1.45 system-ui, sans-serif;
   overflow-wrap: anywhere;
 }
@@ -88,8 +90,8 @@
 }
 
 .pilot-confirm [data-slot="footer"] > button:focus-visible {
-  outline: 2px solid Highlight;
-  outline-offset: 2px;
+  outline: var(--chrome-focus-width) solid Highlight;
+  outline-offset: var(--chrome-focus-offset);
 }
 
 .pilot-confirm [data-slot="footer"] > button:disabled {
@@ -107,7 +109,7 @@
   margin-inline: auto;
   padding: 1.25rem max(1.25rem, env(safe-area-inset-right))
     calc(1.25rem + env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
-  border-radius: 18px 18px 0 0;
+  border-radius: var(--sheet-radius-phone) var(--sheet-radius-phone) 0 0;
   overscroll-behavior: contain;
   font-size: max(16px, 1rem);
 }

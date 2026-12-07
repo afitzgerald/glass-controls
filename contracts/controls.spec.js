@@ -2,20 +2,21 @@ import { readFile } from "node:fs/promises";
 import { expect, test as base } from "@playwright/test";
 
 const origin = "http://shared-controls.test";
-const [fixture, bundle, tokens] = await Promise.all([
+const [fixture, bundle, tokens, boot] = await Promise.all([
   readFile(new URL("./fixture.html", import.meta.url)),
   readFile(new URL("../.contract-build/menu.js", import.meta.url)),
   readFile(new URL("../tokens.css", import.meta.url)),
+  readFile(new URL("../chrome-boot.js", import.meta.url)),
 ]);
 
 const test = base.extend({
-  fixture: [async ({ page }, use) => {
+  fixture: [async ({ page, context }, use) => {
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     page.on("console", message => {
       if (message.type() === "error") errors.push(message.text());
     });
-    await page.route("**/*", route => {
+    await context.route("**/*", route => {
       switch (route.request().url()) {
         case `${origin}/`:
           return route.fulfill({ contentType: "text/html", body: fixture });
@@ -23,6 +24,8 @@ const test = base.extend({
           return route.fulfill({ contentType: "application/javascript", body: bundle });
         case `${origin}/favicon.ico`:
           return route.fulfill({ status: 204 });
+        case `${origin}/chrome-boot.js`:
+          return route.fulfill({ contentType: "application/javascript", body: boot });
         case `${origin}/tokens.css`:
           return route.fulfill({ contentType: "text/css", body: tokens });
         default:
@@ -363,4 +366,57 @@ test("Refresh transfers slot focus and activates via keyboard and pointer when e
   await refresh.evaluate(button => { button.disabled = false; });
   await refresh.click();
   await eventLog(page, "refreshes").toEqual(["refresh", "refresh"]);
+});
+
+const chrome = page => page.evaluate(() => document.documentElement.dataset.chrome ?? null);
+
+test("the Reduce transparency setting persists across reload", async ({ page }) => {
+  expect(await chrome(page)).toBeNull();
+  await page.evaluate(() => window.chromePref.set(true));
+  expect(await chrome(page)).toBe("solid");
+  await page.reload();
+  // chrome-boot.js applies it again before the module bundle loads.
+  expect(await chrome(page)).toBe("solid");
+  await page.waitForFunction(() => window.chromePref);
+  expect(await page.evaluate(() => window.chromePref.get())).toBe(true);
+  await page.evaluate(() => window.chromePref.set(false));
+  await page.reload();
+  expect(await chrome(page)).toBeNull();
+});
+
+test("a change in another window applies through the storage event", async ({ page, context }) => {
+  const other = await context.newPage();
+  await other.goto(origin);
+  await other.waitForFunction(() => window.chromePref);
+  await other.evaluate(() => window.chromePref.set(true));
+  await expect.poll(() => chrome(page)).toBe("solid");
+  await other.evaluate(() => window.chromePref.set(false));
+  await expect.poll(() => chrome(page)).toBeNull();
+  await other.close();
+});
+
+test("storage failure does not throw and still applies to this window", async ({ page }) => {
+  await page.evaluate(() => {
+    const fail = () => { throw new DOMException("blocked", "SecurityError"); };
+    Storage.prototype.getItem = fail;
+    Storage.prototype.setItem = fail;
+    Storage.prototype.removeItem = fail;
+  });
+  expect(await page.evaluate(() => {
+    window.chromePref.set(true);
+    const on = window.chromePref.get();
+    window.chromePref.apply();
+    return on;
+  })).toBe(true);
+  expect(await chrome(page)).toBe("solid");
+  await page.evaluate(() => window.chromePref.set(false));
+  expect(await chrome(page)).toBeNull();
+});
+
+test("chrome-boot.js survives unavailable storage on first paint", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", { get() { throw new DOMException("blocked", "SecurityError"); } });
+  });
+  await page.reload(); // the fixture's pageerror collector fails the test on any throw
+  expect(await chrome(page)).toBeNull();
 });

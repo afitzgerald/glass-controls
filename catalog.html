@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>glass-controls catalog</title>
+<script src="/chrome-boot.js" data-key="catalog.solidChrome"></script>
+<link rel="stylesheet" href="/tokens.css">
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px; font: 13px/1.4 system-ui, sans-serif; color: CanvasText; background: Canvas;
+  }
+  h1 { margin: 0 0 4px; font-size: 18px; }
+  .bar { display: flex; gap: 8px; margin: 12px 0 20px; }
+  .bar button, .stage button { font: inherit; }
+  /* A busy background so blur and transparency are visible. */
+  .stage {
+    position: relative; overflow: hidden; margin-bottom: 20px; padding: 20px; min-height: 130px; border-radius: 12px;
+    background:
+      repeating-linear-gradient(45deg, #ff3b3055 0 14px, transparent 14px 28px),
+      repeating-linear-gradient(-45deg, #0a84ff66 0 10px, transparent 10px 20px),
+      linear-gradient(90deg, #ffd60a, #30d158, #bf5af2);
+    color: #111;
+  }
+  .stage > p { margin: 0 0 10px; font-weight: 700; font-size: 15px; }
+
+  /* Control group: pill of persistent actions. */
+  .group {
+    display: inline-flex; align-items: center; gap: 2px; padding: 3px;
+    border: .5px solid var(--control-group-border); border-radius: var(--control-group-radius);
+    background: var(--control-group-fill); color: var(--control-group-fg);
+    box-shadow: var(--control-group-shadow);
+    -webkit-backdrop-filter: var(--control-group-blur); backdrop-filter: var(--control-group-blur);
+  }
+  .group button, .group [data-pilot-toolbar-refresh] {
+    min-width: 32px; height: 28px; padding: 0 12px; border: 0; border-radius: 999px;
+    background: transparent; color: inherit; font: inherit; cursor: pointer;
+  }
+  .group button[aria-pressed="true"] { background: var(--control-group-selected); }
+  .group button:hover { background: var(--chrome-hover); }
+  .group button:focus-visible { outline: var(--chrome-focus-width) solid var(--chrome-focus); outline-offset: var(--chrome-focus-offset); }
+  .group button:disabled { opacity: var(--chrome-disabled-opacity); cursor: default; }
+  .group svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; vertical-align: -2px; }
+
+  /* Popover: transient choices. */
+  .popover {
+    display: inline-block; width: 220px; padding: 4px;
+    border: 1px solid var(--popover-border); border-radius: var(--popover-radius);
+    background: var(--popover-fill); color: var(--popover-fg); box-shadow: var(--popover-shadow);
+    -webkit-backdrop-filter: var(--popover-blur); backdrop-filter: var(--popover-blur);
+  }
+  .popover div { padding: 3px 10px; border-radius: 7px; }
+  .popover .sel { background: var(--popover-selected); }
+
+  /* Sheet: modal panel over a scrim. */
+  .scrim { position: absolute; inset: 0; background: var(--sheet-scrim); }
+  .scrim.phone { background: var(--sheet-scrim-phone); }
+  .sheet {
+    position: relative; width: 340px; padding: 16px;
+    border: 1px solid var(--sheet-border); border-radius: var(--sheet-radius);
+    background: var(--sheet-fill); color: var(--sheet-fg); box-shadow: var(--sheet-shadow);
+    -webkit-backdrop-filter: var(--sheet-blur); backdrop-filter: var(--sheet-blur);
+  }
+  .sheet h3 { margin: 0 0 6px; font-size: 14px; }
+  .sheet p { margin: 0; }
+  .sheet.bottom {
+    width: min(100%, 380px); height: 150px; margin: 0 auto; border-radius: var(--sheet-radius-phone) var(--sheet-radius-phone) 0 0;
+    border-bottom: 0; top: 0;
+  }
+  .row { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; position: relative; }
+  .phone-stage { padding-bottom: 0; display: flex; align-items: flex-end; min-height: 200px; }
+  .phone-stage .sheet { align-self: flex-end; width: 100%; }
+</style>
+<h1>glass-controls catalog</h1>
+<p>Each role over a busy background. Toggle the scheme with the system setting; toggle solid here.</p>
+<div class="bar">
+  <button id="solid" aria-pressed="false">Reduce transparency</button>
+  <button id="open-menu">Open row menu</button>
+  <button id="open-confirm">Open confirmation</button>
+</div>
+
+<section id="control-group" class="stage">
+  <p>Control group</p>
+  <div class="group" role="toolbar" aria-label="Toolbar">
+    <button aria-pressed="true">List</button>
+    <button aria-pressed="false">Board</button>
+    <button disabled>Disabled</button>
+    <span id="refresh-slot"></span>
+  </div>
+</section>
+
+<section id="popover" class="stage">
+  <p>Popover</p>
+  <div class="popover">
+    <div>Details</div>
+    <div class="sel">Selected item</div>
+    <div>Archive</div>
+  </div>
+</section>
+
+<section id="sheet" class="stage">
+  <p>Sheet (centered dialog)</p>
+  <div class="scrim"></div>
+  <div class="row">
+    <div class="sheet"><h3>Create session</h3><p>Modal panel with the scrim behind it.</p></div>
+  </div>
+</section>
+
+<section id="sheet-phone" class="stage phone-stage">
+  <p style="position: absolute; top: 20px; left: 20px">Sheet (phone bottom sheet)</p>
+  <div class="scrim phone"></div>
+  <div class="sheet bottom"><h3>Settings</h3><p>Top corners use the phone radius.</p></div>
+</section>
+
+<script type="module">
+  import { createRowMenu, confirmAction, mountToolbarRefresh, chromePreference } from "/menu.js";
+
+  const pref = chromePreference("catalog.solidChrome");
+  const solid = document.getElementById("solid");
+  const sync = () => solid.setAttribute("aria-pressed", String(pref.get()));
+  solid.onclick = () => { pref.set(!pref.get()); sync(); };
+  pref.apply(); sync();
+
+  mountToolbarRefresh(document.getElementById("refresh-slot"), {
+    "aria-label": "Refresh", title: "Refresh",
+    icon: '<svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.5M13 2v3h-3"/></svg>',
+    onClick: () => {},
+  });
+
+  const menu = createRowMenu();
+  const openMenu = document.getElementById("open-menu");
+  openMenu.onclick = () => menu.open({
+    label: "Session actions",
+    anchor: () => openMenu.getBoundingClientRect(),
+    keyboard: true,
+    items: [
+      [{ label: "Details" }, { label: "Unavailable", disabled: true }],
+      [{ label: "Move to", children: [[{ label: "Archive" }]] }],
+    ],
+    onClose: () => {},
+  });
+  const open = document.getElementById("open-confirm");
+  open.onclick = () => confirmAction({
+    title: "Delete session?", description: "This permanently deletes the session.",
+    confirmLabel: "Delete session", destructive: true, trigger: open,
+  });
+</script>
