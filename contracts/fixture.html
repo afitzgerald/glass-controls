@@ -115,7 +115,7 @@
   });
   settings.addEventListener("cancel", () => events.parentCancels++);
 
-  window.mountRefresh = () => {
+  window.mountRefresh = (extra = {}) => {
     const trigger = byId("refresh-slot");
     // Swap the old control for a focusable slot, as a host can do during cutover.
     const slot = document.createElement("span");
@@ -129,6 +129,7 @@
       "data-action": "refresh",
       icon: '<svg viewBox="0 0 10 10"><path d="M1 1h8v8H1z"/></svg>',
       disabled: false,
+      ...extra,
       onClick: event => events.refreshes.push(event.currentTarget.id),
     }).id;
   };

@@ -119,3 +119,19 @@
   flex: 1 1 8em;
   min-height: 48px;
 }
+
+/* Motion: the centered sheet fades and scales in; the phone sheet slides up from the bottom edge.
+   The scale and translate properties leave the centering transform alone. */
+@keyframes pilot-fade-in { from { opacity: 0; } }
+@keyframes pilot-fade-out { to { opacity: 0; } }
+@keyframes pilot-sheet-in { from { opacity: 0; scale: var(--chrome-scale-from); } }
+@keyframes pilot-sheet-out { to { opacity: 0; scale: var(--chrome-scale-from); } }
+@keyframes pilot-slide-in { from { translate: 0 var(--chrome-slide-from); } }
+@keyframes pilot-slide-out { to { translate: 0 var(--chrome-slide-from); } }
+.pilot-confirm-backdrop, .pilot-confirm { animation-duration: var(--chrome-duration); }
+.pilot-confirm-backdrop[data-state="open"] { animation-name: pilot-fade-in; animation-timing-function: var(--chrome-ease); }
+.pilot-confirm-backdrop[data-state="closed"] { animation-name: pilot-fade-out; animation-timing-function: var(--chrome-ease); }
+.pilot-confirm[data-state="open"] { animation-name: pilot-sheet-in; animation-timing-function: var(--chrome-ease-spring); }
+.pilot-confirm[data-state="closed"] { animation-name: pilot-sheet-out; animation-timing-function: var(--chrome-ease); }
+.pilot-confirm-mobile[data-state="open"] { animation-name: pilot-slide-in; }
+.pilot-confirm-mobile[data-state="closed"] { animation-name: pilot-slide-out; }

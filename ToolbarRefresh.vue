@@ -1,9 +1,11 @@
 <script setup>
 import { useTemplateRef, watchEffect } from "vue";
+import css from "./toolbar-refresh.css?inline";
 
 defineOptions({ inheritAttrs: false });
 const props = defineProps({
   disabled: Boolean,
+  busy: Boolean, // spins the icon; reduced motion shows a still, dimmed icon
   label: String,
   icon: [String, Object],
 });
@@ -17,11 +19,13 @@ watchEffect(() => {
 </script>
 
 <template>
+  <component :is="'style'" v-text="css" />
   <button
     v-bind="$attrs"
     type="button"
     data-pilot-toolbar-refresh
     :disabled="disabled"
+    :aria-busy="busy ? 'true' : undefined"
     @click="emit('click', $event)"
   >
     <slot v-if="icon || $slots.icon" name="icon">

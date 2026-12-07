@@ -44,6 +44,31 @@
   --sheet-blur: var(--chrome-nofilter, blur(24px));
   --sheet-scrim: light-dark(#0003, #0005);
   --sheet-scrim-phone: #00000052;
+
+  /* Motion. Durations and easings the apps repeat: .1-.15s for small state changes, .16-.22s for panels,
+     0.75-1s for spinners. --chrome-scale-from and --chrome-slide-from are the transforms a surface
+     starts from; the reduce rules below set them to "no movement", so state changes still happen at once. */
+  --chrome-duration-fast: .12s;   /* popovers, menus, toggles, disclosure arrows */
+  --chrome-duration: .18s;        /* sheets, scrims, sliding rows and drawers */
+  --chrome-spin-duration: 1s;     /* indeterminate spinners */
+  --chrome-ease: ease-out;        /* exits and plain slides */
+  --chrome-ease-spring: cubic-bezier(.32, .72, 0, 1); /* entrances: settles from the origin of the action */
+  --chrome-scale-from: .96;       /* popover and centered sheet start scale */
+  --chrome-slide-from: 100%;      /* bottom sheet start offset */
+  --chrome-busy-opacity: 1;       /* a busy control keeps full opacity while it spins */
+}
+
+/* Reduced motion: durations drop to zero, transforms are removed and spinners stop.
+   The attribute covers WebViews that do not expose the media feature. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --chrome-duration-fast: 0s; --chrome-duration: 0s; --chrome-spin-duration: 0s;
+    --chrome-scale-from: 1; --chrome-slide-from: 0%; --chrome-busy-opacity: .45;
+  }
+}
+:root[data-motion="reduce"] {
+  --chrome-duration-fast: 0s; --chrome-duration: 0s; --chrome-spin-duration: 0s;
+  --chrome-scale-from: 1; --chrome-slide-from: 0%; --chrome-busy-opacity: .45;
 }
 
 /* Solid fallback: opaque fill, strong edge, no backdrop filter, a stronger scrim and a thicker focus ring.

@@ -320,6 +320,8 @@ test.describe("coarse pointer", () => {
     await page.getByRole("button", { name: "Open settings" }).tap();
     await ui.nestedTrigger.tap();
     await expect(ui.cancel).toBeFocused();
+    // The sheet slides in; measure its resting position.
+    await page.evaluate(() => Promise.all(document.getAnimations().map(animation => animation.finished)));
     const presentation = await ui.panel.evaluate(node => {
       const box = node.getBoundingClientRect();
       return {
@@ -366,6 +368,77 @@ test("Refresh transfers slot focus and activates via keyboard and pointer when e
   await refresh.evaluate(button => { button.disabled = false; });
   await refresh.click();
   await eventLog(page, "refreshes").toEqual(["refresh", "refresh"]);
+});
+
+// Motion: reduced motion must not delay state changes or move focus.
+const motionModes = {
+  "prefers-reduced-motion": page => page.emulateMedia({ reducedMotion: "reduce" }),
+  "data-motion=reduce": page => page.evaluate(() => { document.documentElement.dataset.motion = "reduce"; }),
+};
+const durations = (page, selector) => page.locator(selector).first().evaluate(el => {
+  const style = getComputedStyle(el);
+  return [style.animationDuration, style.transitionDuration];
+});
+
+test("by default the menu and the confirmation animate", async ({ page }) => {
+  await rowButton(page).click({ button: "right" });
+  await expect(rootMenu(page)).toBeVisible();
+  expect((await durations(page, ".pilot-row-menu"))[0]).toBe("0.12s");
+  await page.keyboard.press("Escape");
+  await expect(rootMenu(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "Delete session", exact: true }).first().press("Enter");
+  expect((await durations(page, ".pilot-confirm"))[0]).toBe("0.18s");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".pilot-confirm")).toHaveCount(0);
+});
+
+for (const [mode, enable] of Object.entries(motionModes)) {
+  test(`reduced motion (${mode}): menu opens and closes at once and keeps focus behaviour`, async ({ page }) => {
+    await enable(page);
+    const row = rowButton(page);
+    await row.focus();
+    await page.keyboard.press("Shift+F10");
+    const menu = rootMenu(page);
+    await expect(menu).toBeVisible();
+    expect(await durations(page, ".pilot-row-menu")).toEqual(["0s", "0s"]);
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector(".pilot-row-menu")).scale)).toBe("none");
+    await expect(menu.getByRole("menuitem", { name: "Details" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    // No pending animation: the menu is gone on the next frame, not after a transition.
+    await expect(menu).toHaveCount(0, { timeout: 250 });
+    await expect(row).toBeFocused();
+  });
+
+  test(`reduced motion (${mode}): confirmation opens and closes at once and keeps focus behaviour`, async ({ page }) => {
+    await enable(page);
+    const ui = confirmation(page);
+    await ui.trigger.press("Enter");
+    await expect(ui.panel).toBeVisible();
+    for (const selector of [".pilot-confirm", ".pilot-confirm-backdrop"]) {
+      expect(await durations(page, selector)).toEqual(["0s", "0s"]);
+    }
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector(".pilot-confirm")).scale)).toBe("none");
+    await expect(ui.cancel).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(ui.panel).toHaveCount(0, { timeout: 250 });
+    await expect(ui.backdrop).toHaveCount(0, { timeout: 250 });
+    await expect(ui.trigger).toBeFocused();
+  });
+
+  test(`reduced motion (${mode}): a busy Refresh button stops spinning`, async ({ page }) => {
+    await enable(page);
+    await page.evaluate(() => window.mountRefresh({ busy: true }));
+    const refresh = page.getByRole("button", { name: "Refresh", exact: true });
+    await expect(refresh).toHaveAttribute("aria-busy", "true");
+    expect(await refresh.locator("svg").evaluate(svg => getComputedStyle(svg).animationName)).toBe("none");
+    expect(await refresh.locator("svg").evaluate(svg => getComputedStyle(svg).opacity)).toBe("0.45");
+  });
+}
+
+test("a busy Refresh button spins by default", async ({ page }) => {
+  await page.evaluate(() => window.mountRefresh({ busy: true }));
+  const svg = page.getByRole("button", { name: "Refresh", exact: true }).locator("svg");
+  expect(await svg.evaluate(el => getComputedStyle(el).animationName)).toBe("pilot-refresh-spin");
 });
 
 const chrome = page => page.evaluate(() => document.documentElement.dataset.chrome ?? null);

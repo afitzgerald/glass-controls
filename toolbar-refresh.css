@@ -1,0 +1,12 @@
+/* Busy: the icon spins. Under reduced motion it stays still and dims, and a text-only button shows an ellipsis. */
+@keyframes pilot-refresh-spin { to { rotate: 1turn; } }
+[data-pilot-toolbar-refresh][aria-busy="true"] svg {
+  animation: pilot-refresh-spin var(--chrome-spin-duration) linear infinite;
+  opacity: var(--chrome-busy-opacity);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-pilot-toolbar-refresh][aria-busy="true"] svg { animation: none; }
+  [data-pilot-toolbar-refresh][aria-busy="true"]:not(:has(svg))::after { content: "\2026"; }
+}
+:root[data-motion="reduce"] [data-pilot-toolbar-refresh][aria-busy="true"] svg { animation: none; }
+:root[data-motion="reduce"] [data-pilot-toolbar-refresh][aria-busy="true"]:not(:has(svg))::after { content: "\2026"; }

@@ -51,3 +51,13 @@
   color: HighlightText;
 }
 .pilot-row-menu [role="menuitem"][data-disabled] { color: GrayText; }
+
+/* Opens from the anchor and closes faster. Reka waits for the animation to end before it unmounts. */
+@keyframes pilot-pop-in { from { opacity: 0; scale: var(--chrome-scale-from); } }
+@keyframes pilot-pop-out { to { opacity: 0; scale: var(--chrome-scale-from); } }
+.pilot-row-menu {
+  transform-origin: var(--reka-dropdown-menu-content-transform-origin, top left);
+  animation-duration: var(--chrome-duration-fast);
+}
+.pilot-row-menu[data-state="open"] { animation-name: pilot-pop-in; animation-timing-function: var(--chrome-ease-spring); }
+.pilot-row-menu[data-state="closed"] { animation-name: pilot-pop-out; animation-timing-function: var(--chrome-ease); }
