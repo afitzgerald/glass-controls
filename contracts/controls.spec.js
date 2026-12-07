@@ -264,6 +264,24 @@ test("confirmation cancels on native parent close or supplied abort signal", asy
   await eventLog(page, "confirmations").toEqual([false, false]);
 });
 
+test("a parent dialog's late close event does not cancel a confirmation after it reopens", async ({ page }) => {
+  const ui = confirmation(page);
+  await page.getByRole("button", { name: "Open settings" }).click();
+  // `close` is dispatched in a later task, so it arrives after the dialog has opened again.
+  await page.evaluate(() => {
+    const settings = document.querySelector("#settings-dialog");
+    settings.close();
+    settings.showModal();
+    window.beginConfirmation({ container: settings });
+  });
+  await expect(ui.cancel).toBeFocused();
+  await page.waitForTimeout(100);
+  await expect(ui.settings.getByRole("dialog", { name: "Delete session?" })).toHaveCount(1);
+  await eventLog(page, "confirmations").toEqual([]);
+  await ui.accept.click();
+  await eventLog(page, "confirmations").toEqual([true]);
+});
+
 test("a concurrent confirmation resolves false without replacing the active one", async ({ page }) => {
   const ui = confirmation(page);
   await ui.trigger.press("Enter");

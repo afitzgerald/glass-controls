@@ -1,6 +1,6 @@
 {
   "name": "glass-controls",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Vue row menus, confirmations and toolbar controls with shared chrome tokens for Tauri WebViews.",
   "license": "MIT",
   "private": true,

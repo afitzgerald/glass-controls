@@ -124,7 +124,8 @@ onMounted(async () => {
   });
   observer.observe(document.body, { childList: true, subtree: true });
   if (parentDialog) observer.observe(parentDialog, { attributes: true, attributeFilter: ["open"] });
-  parentDialog?.addEventListener("close", invalidate, options);
+  // A dialog dispatches `close` in a later task. Ignore one that arrives after it opened again.
+  parentDialog?.addEventListener("close", () => { if (!parentDialog.open) invalidate(); }, options);
   parentDialog?.addEventListener("cancel", dismiss, capture);
   props.signal?.addEventListener("abort", invalidate, options);
   window.addEventListener("keydown", onKeyDown, capture);
