@@ -270,17 +270,58 @@ test("a parent dialog's late close event does not cancel a confirmation after it
   // `close` is dispatched in a later task, so it arrives after the dialog has opened again.
   await page.evaluate(() => {
     const settings = document.querySelector("#settings-dialog");
+    window.lateClose = new Promise(resolve => settings.addEventListener("close", () => resolve(), { once: true }));
     settings.close();
     settings.showModal();
     window.beginConfirmation({ container: settings });
   });
   await expect(ui.cancel).toBeFocused();
-  await page.waitForTimeout(100);
+  await page.evaluate(() => window.lateClose);
   await expect(ui.settings.getByRole("dialog", { name: "Delete session?" })).toHaveCount(1);
   await eventLog(page, "confirmations").toEqual([]);
   await ui.accept.click();
   await eventLog(page, "confirmations").toEqual([true]);
 });
+
+test("closing and reopening the parent dialog in one task cancels an open confirmation", async ({ page }) => {
+  const ui = confirmation(page);
+  await page.getByRole("button", { name: "Open settings" }).click();
+  await ui.nestedTrigger.press("Enter");
+  await expect(ui.cancel).toBeFocused();
+  await page.evaluate(() => {
+    const settings = document.querySelector("#settings-dialog");
+    settings.close();
+    settings.showModal();
+  });
+  await expect(ui.panel).toHaveCount(0);
+  await expect(ui.settings).toBeVisible();
+  await eventLog(page, "confirmations").toEqual([false]);
+});
+
+for (const [outcome, settle, result] of [["completes", "completePending", true], ["fails", "failPending", false]]) {
+  test(`a pending action that ${outcome} after its parent dialog closes resolves ${result}`, async ({ page }) => {
+    const ui = confirmation(page);
+    await page.getByRole("button", { name: "Open settings" }).click();
+    await page.evaluate(() => {
+      const settings = document.querySelector("#settings-dialog");
+      window.beginConfirmation({
+        container: settings,
+        onConfirm: () => new Promise((resolve, reject) => {
+          window.completePending = () => resolve();
+          window.failPending = () => reject(new Error("Could not delete session"));
+        }),
+      });
+    });
+    await ui.accept.click();
+    await expect(ui.panel.getByRole("status")).toHaveText("Working…");
+    await page.evaluate(() => document.querySelector("#settings-dialog").close());
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    await eventLog(page, "confirmations").toEqual([]);
+    await page.evaluate(name => window[name](), settle);
+    await eventLog(page, "confirmations").toEqual([result]);
+    await expect(ui.panel).toHaveCount(0);
+  });
+}
 
 test("a concurrent confirmation resolves false without replacing the active one", async ({ page }) => {
   const ui = confirmation(page);

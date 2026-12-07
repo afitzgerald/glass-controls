@@ -29,6 +29,7 @@ const dismissOutside = computed(() => props.dismissOnOutside ?? !mobile.value);
 const state = reactive({ items: [], status: "", error: "", disabled: !!props.review, pending: false });
 const listeners = new AbortController();
 let settled = false;
+let invalidated = false;
 let observer;
 let backdropTouch;
 
@@ -39,7 +40,9 @@ function finish(confirmed) {
 }
 
 function invalidate() {
-  finish(false);
+  // A running onConfirm decides the result: the action may still complete.
+  if (state.pending) invalidated = true;
+  else finish(false);
 }
 
 function cancel() {
@@ -75,6 +78,10 @@ async function accept() {
     finish(true);
   } catch (error) {
     if (settled) return;
+    if (invalidated) {
+      finish(false);
+      return;
+    }
     state.error = String(error?.message || error);
     state.disabled = true;
     state.pending = false;
@@ -119,13 +126,14 @@ onMounted(async () => {
   const parentDialog = root.closest("dialog");
   const options = { signal: listeners.signal };
   const capture = { ...options, capture: true };
-  observer = new MutationObserver(() => {
-    if (!root.isConnected || (parentDialog && !parentDialog.open)) invalidate();
+  // Records start at observe(), so a close before mount is ignored. An `open` added
+  // after mount means the dialog closed and reopened, which also cancels.
+  observer = new MutationObserver(records => {
+    if (!root.isConnected || (parentDialog && !parentDialog.open) ||
+        records.some(record => record.attributeName === "open" && record.oldValue === null)) invalidate();
   });
   observer.observe(document.body, { childList: true, subtree: true });
-  if (parentDialog) observer.observe(parentDialog, { attributes: true, attributeFilter: ["open"] });
-  // A dialog dispatches `close` in a later task. Ignore one that arrives after it opened again.
-  parentDialog?.addEventListener("close", () => { if (!parentDialog.open) invalidate(); }, options);
+  if (parentDialog) observer.observe(parentDialog, { attributes: true, attributeFilter: ["open"], attributeOldValue: true });
   parentDialog?.addEventListener("cancel", dismiss, capture);
   props.signal?.addEventListener("abort", invalidate, options);
   window.addEventListener("keydown", onKeyDown, capture);
