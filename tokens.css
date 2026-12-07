@@ -23,7 +23,8 @@
   --chrome-font-nav: 17px;        /* phone navigation title and bar buttons */
 
   /* Scroll edge: where content scrolls under a header. A soft fade of the surface colour, blurred, below the header; solid mode shows a 1px edge instead.
-     Set --scroll-edge-base to the header's own fill. Apply .chrome-scroll-edge to a positioned (sticky) header. */
+     Set --scroll-edge-base to the header's own fill. Apply .chrome-scroll-edge to a positioned (sticky) header.
+     Use it on the one header of a scroller: it follows the scroller, so per-section sticky headings would all show it. */
   --scroll-edge-height: 20px;
   --scroll-edge-blur: var(--chrome-nofilter, blur(4px));
   --scroll-edge-mask: linear-gradient(#000, transparent);

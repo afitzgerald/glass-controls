@@ -39,7 +39,7 @@ The apps keep their own control radii (5 to 16px, no common value), selected-row
 
 ### Scroll edge
 
-Where content scrolls under a header, add `chrome-scroll-edge` to the header and set `--scroll-edge-base` to the header's fill. The header must be positioned (`position: sticky` or `absolute`) and sit inside the scroller. A fade of that colour, blurred, shows below it:
+Where content scrolls under a header, add `chrome-scroll-edge` to the header and set `--scroll-edge-base` to the header's fill. The header must be positioned (`position: sticky` or `absolute`) and sit inside the scroller, and be its only sticky header (the edge follows the scroller, so per-section sticky headings would all show it). A fade of that colour, blurred, shows below it:
 
 ```css
 .my-header { position: sticky; top: 0; background: var(--panel); --scroll-edge-base: var(--panel); }
