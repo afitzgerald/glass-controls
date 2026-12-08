@@ -187,6 +187,37 @@ async function expectClosed(page, ui, trigger) {
   if (trigger) await expect(trigger).toBeFocused();
 }
 
+test("a dark phone confirmation draws its buttons from the sheet, not light system button colours", async ({ page }) => {
+  const ui = confirmation(page);
+  await page.emulateMedia({ colorScheme: "dark" });
+  // As apps do (README): the tokens' light-dark() follow the page's colour scheme.
+  await page.addStyleTag({ content: ":root { color-scheme: light dark; }" });
+  await page.evaluate(() => {
+    window.beginConfirmation({
+      presentation: "mobile",
+      review: change => change({ items: [], status: "No changed files or unpushed commits found.", disabled: false }),
+    });
+  });
+  await expect(ui.cancel).toBeFocused();
+  // Relative luminance from a computed colour, in 0-1.
+  const luminance = async (locator, property) => locator.evaluate((el, p) => {
+    const [r, g, b] = getComputedStyle(el)[p].match(/[\d.]+/g).map(Number);
+    const scale = getComputedStyle(el)[p].startsWith("color(") ? 1 : 255;
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / scale;
+  }, property);
+  // Cancel: light text on a dark, translucent fill.
+  expect(await luminance(ui.cancel, "color")).toBeGreaterThan(0.7);
+  expect(await luminance(ui.cancel, "backgroundColor")).toBeLessThan(0.6);
+  // Delete: red text on the same fill, not on a black surface.
+  const background = await ui.accept.evaluate(el => getComputedStyle(el).backgroundColor);
+  expect(background).toBe(await ui.cancel.evaluate(el => getComputedStyle(el).backgroundColor));
+  const [r, g] = (await ui.accept.evaluate(el => getComputedStyle(el).color)).match(/[\d.]+/g).map(Number);
+  expect(r).toBeGreaterThan(g);
+  // A review with no items draws no empty list.
+  await expect(ui.panel.locator(".pilot-confirm-items")).toHaveCount(0);
+  await expect(ui.panel.getByText("No changed files or unpushed commits found.")).toBeVisible();
+});
+
 test("destructive confirmation starts on Cancel and wraps focus in both directions", async ({ page }) => {
   const ui = confirmation(page);
   await ui.trigger.press("Enter");

@@ -7,7 +7,7 @@ The package ships source. Your app compiles it with Vite and `@vitejs/plugin-vue
 ## Install
 
 ```sh
-npm install vue reka-ui github:afitzgerald/glass-controls#v0.4.2
+npm install vue reka-ui github:afitzgerald/glass-controls#v0.4.3
 ```
 
 ## Tokens

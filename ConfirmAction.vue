@@ -177,7 +177,7 @@ onUnmounted(() => {
             <DialogDescription v-if="description" data-slot="description">{{ description }}</DialogDescription>
           </div>
           <div v-if="review || onConfirm" data-slot="body">
-            <ul v-if="review" class="pilot-confirm-items" role="list" tabindex="0" aria-label="Items to review">
+            <ul v-if="review && state.items.length" class="pilot-confirm-items" role="list" tabindex="0" aria-label="Items to review">
               <li v-for="({ label, detail, warning }, index) in state.items" :key="index" :data-warning="warning || undefined">
                 <span>{{ label }}</span>
                 <span v-if="detail" class="pilot-confirm-detail">{{ detail }}</span>

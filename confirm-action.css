@@ -8,8 +8,9 @@
 .pilot-confirm-backdrop:has(+ .pilot-confirm-mobile) { background: var(--sheet-scrim-phone); }
 
 .pilot-confirm {
-  --confirm-surface: Canvas;
-  --confirm-border: GrayText;
+  /* Sheet colours, not system button colours: WebKit on iPhone keeps ButtonFace light in dark mode. */
+  --confirm-fill: light-dark(#7878801f, #7878803d);
+  --confirm-border: var(--chrome-hairline);
   --confirm-danger: #a71a20;
   --confirm-danger: light-dark(#a71a20, #ff777d);
   position: fixed;
@@ -67,38 +68,44 @@
   max-width: 100%;
   min-height: 30px;
   padding: 4px 12px;
-  border: 1px solid var(--confirm-border);
+  border: 1px solid var(--chrome-edge, transparent);
   border-radius: 7px;
-  background: ButtonFace;
-  color: ButtonText;
+  background: var(--confirm-fill);
+  color: inherit;
   cursor: pointer;
   font: inherit;
   white-space: normal;
 }
 
 .pilot-confirm [data-slot="footer"] > [data-pilot-confirm-accept] {
-  border-color: Highlight;
-  background: Highlight;
-  color: HighlightText;
+  background: var(--chrome-focus);
+  color: #fff;
   font-weight: 600;
 }
 
 .pilot-confirm [data-slot="footer"] > [data-pilot-confirm-accept="destructive"] {
-  border-color: var(--confirm-danger);
-  background: var(--confirm-surface);
+  background: var(--confirm-fill);
   color: var(--confirm-danger);
 }
 
+.pilot-confirm [data-slot="footer"] > button:enabled:active {
+  background-image: linear-gradient(var(--chrome-pressed), var(--chrome-pressed));
+}
+
 .pilot-confirm [data-slot="footer"] > button:focus-visible {
-  outline: var(--chrome-focus-width) solid Highlight;
+  outline: var(--chrome-focus-width) solid var(--chrome-focus);
   outline-offset: var(--chrome-focus-offset);
 }
 
 .pilot-confirm [data-slot="footer"] > button:disabled {
-  color: GrayText;
-  border-color: GrayText;
-  background: ButtonFace;
+  opacity: var(--chrome-disabled-opacity);
   cursor: default;
+}
+
+@media (forced-colors: active) {
+  .pilot-confirm [data-slot="footer"] > button { border-color: ButtonText; background: ButtonFace; color: ButtonText; }
+  .pilot-confirm [data-slot="footer"] > [data-pilot-confirm-accept] { border-color: Highlight; background: Highlight; color: HighlightText; }
+  .pilot-confirm [data-slot="footer"] > button:disabled { border-color: GrayText; color: GrayText; }
 }
 
 .pilot-confirm.pilot-confirm-mobile {
