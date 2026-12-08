@@ -68,6 +68,7 @@ test("a separator drags, steps, jumps, resets and reports its value", async ({ p
   await page.mouse.move(box.x + 4, box.y + 20);
   await page.mouse.down();
   await expect(grip).toHaveClass(/resizing/);
+  await expect(grip).toBeFocused();
   await page.mouse.move(box.x + 54, box.y + 20);
   await page.mouse.move(box.x + 1000, box.y + 20);
   expect(await width()).toBe(400);

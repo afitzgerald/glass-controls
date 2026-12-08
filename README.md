@@ -7,7 +7,7 @@ The package ships source. Your app compiles it with Vite and `@vitejs/plugin-vue
 ## Install
 
 ```sh
-npm install vue reka-ui github:afitzgerald/glass-controls#v0.5.1
+npm install vue reka-ui github:afitzgerald/glass-controls#v0.5.2
 ```
 
 ## Tokens
@@ -179,7 +179,7 @@ import {
   bindPullRefresh, installAndroidBack, interceptSelects, selectChoices, installStatusBarTap,
 } from "glass-controls";
 
-// A role="separator" that resizes a pane. Pointer drag (with capture), arrows (Shift for a bigger
+// A role="separator" that resizes a pane. Pointer drag (with capture; a press focuses it), arrows (Shift for a bigger
 // step), Home/End to the bounds, Enter or double-click to reset. It keeps aria-valuemin/max/now
 // (and aria-valuetext) up to date and adds `resizing` to the handle while dragging.
 const sync = bindSeparator(handle, {

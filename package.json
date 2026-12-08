@@ -1,6 +1,6 @@
 {
   "name": "glass-controls",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Vue row menus, confirmations, alerts, toolbar controls and shared sheet, pane and phone behaviours with chrome tokens for Tauri WebViews.",
   "license": "MIT",
   "private": true,
