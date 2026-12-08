@@ -1,0 +1,15 @@
+# Agent notes
+
+Read README.md first, especially "Changing the package". Its rules apply to every change:
+
+- Keep `catalog.html` and the screenshots in `contracts/catalog.spec.js` current for any visible control or state. Wait for open animations to end before a screenshot, then look at the screenshots before release.
+- Add a contract in `contracts/` (or a unit test in `tests/`) that fails without the new behaviour.
+- Stay app-neutral: code, comments, tests, the README, commits and PR text don't name the apps that use the package or point into their repositories.
+- Version: a change that breaks no export is a point release; a breaking change bumps the minor version.
+
+## Workflow
+
+- `npm ci`, `npx playwright install chromium webkit`, then `npm test` (unit tests, bundle build, contracts in Chromium and WebKit, catalog screenshots in `catalog/<browser>/`).
+- `npm run catalog` serves the catalog with Vite.
+- Release: bump `version` in `package.json` and `package-lock.json`, and the install tag in the README. Land one commit on `main` whose subject ends in `(X.Y.Z)` (squash-merge the PR with that subject), then tag that commit `vX.Y.Z` and push the tag.
+- The WebKit status-bar-tap contract is occasionally flaky under load; a rerun passes. It is not caused by unrelated changes.
