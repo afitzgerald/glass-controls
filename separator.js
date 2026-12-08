@@ -2,9 +2,9 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const read = value => typeof value === "function" ? value() : value;
 
 // A focusable role="separator" that resizes a pane. Pointer capture keeps the drag going when the
-// pointer outruns the narrow handle. Arrows step (Shift for a bigger step), Home and End jump to the
-// bounds, and Enter or a double-click resets. A cancelled pointer (pointercancel) reports
-// `cancelled`, so the app can put back what it had. The app owns the size: `get` reads it and `set`
+// pointer outruns the narrow handle, and a press focuses the handle for the keys. Arrows step
+// (Shift for a bigger step), Home and End jump to the bounds, and Enter or a double-click resets.
+// A cancelled pointer (pointercancel) reports `cancelled`, so the app can put back what it had. The app owns the size: `get` reads it and `set`
 // writes it, already clamped. `direction: -1` mirrors the drag and arrows for a pane on the right.
 // Returns `sync`, which refreshes the ARIA values; call it when the layout changes.
 export function bindSeparator(handle, {
@@ -47,6 +47,8 @@ export function bindSeparator(handle, {
     event.preventDefault();
     drag = { pointer: event.pointerId, start: position(event), size: get() };
     handle.setPointerCapture(event.pointerId);
+    // preventDefault above also stops the browser's own focus.
+    handle.focus({ preventScroll: true });
     handle.classList.add("resizing");
     onStart?.();
   }, options);
