@@ -7,6 +7,7 @@ export { ConfirmAction, confirmAction } from "./confirm-action.js";
 export { PhoneRowMenu, mountPhoneRowMenu } from "./phone-row-menu.js";
 export { chromePreference } from "./chrome-pref.js";
 export { ToolbarRefresh, mountToolbarRefresh } from "./toolbar-refresh.js";
+export { markPointerSelects } from "./select-focus.js";
 
 export function createRowMenu() {
   const root = document.createElement("div");

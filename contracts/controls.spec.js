@@ -583,3 +583,20 @@ test("chrome-boot.js survives unavailable storage on first paint", async ({ page
   await page.reload(); // the fixture's pageerror collector fails the test on any throw
   expect(await chrome(page)).toBeNull();
 });
+
+test("a select picked with the pointer is marked until the next key press", async ({ page }) => {
+  await page.evaluate(async () => {
+    const { markPointerSelects } = await import("/menu.js");
+    window.stopMarking = markPointerSelects();
+    document.body.insertAdjacentHTML("beforeend",
+      '<label>Sort <select id="sort"><option>Name</option><option>Date</option></select></label>');
+  });
+  const select = page.locator("#sort");
+  await select.dispatchEvent("pointerdown");
+  await expect(select).toHaveAttribute("data-pointer", "");
+  await select.press("ArrowDown");
+  await expect(select).not.toHaveAttribute("data-pointer");
+  await page.evaluate(() => window.stopMarking());
+  await select.dispatchEvent("pointerdown");
+  await expect(select).not.toHaveAttribute("data-pointer");
+});

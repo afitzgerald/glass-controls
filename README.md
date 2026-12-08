@@ -144,6 +144,11 @@ const ok = await confirmAction({
 // Without an icon, `label` is the button text.
 const button = mountToolbarRefresh(slot, { "aria-label": "Refresh", icon: svg, onClick: refresh });
 // busy: true spins the icon and sets aria-busy; reduced motion shows a still, dimmed icon.
+
+// Call once at startup. WebKit treats a <select> picked with the mouse as :focus-visible,
+// so its ring stays after the pick. This marks such a select with data-pointer until the next
+// key press. Draw select rings with :focus-visible:not([data-pointer]).
+const stop = markPointerSelects();
 ```
 
 Your app owns commands, permission checks, stale-target validation and native integration. The controls own rendering, keyboard navigation, focus restoration and dismissal.
