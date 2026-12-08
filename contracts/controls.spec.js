@@ -401,6 +401,71 @@ test("a rejected pending action reports failure and returns focus to Cancel", as
   await eventLog(page, "confirmations").toEqual([false]);
 });
 
+function alert(page, title = "Sync failed") {
+  const panel = page.getByRole("alertdialog", { name: title });
+  return { panel, ok: panel.getByRole("button", { name: "OK", exact: true }), backdrop: page.locator(".pilot-confirm-backdrop") };
+}
+
+test("an alert has one focused OK button and closes on Enter or Escape, returning focus", async ({ page }) => {
+  const ui = alert(page);
+  const trigger = page.getByRole("button", { name: "Outside control" });
+  await trigger.focus();
+  await page.evaluate(() => { window.beginAlert(); });
+  await expect(ui.panel).toHaveAccessibleDescription("The network is unreachable.");
+  await expect(ui.panel.getByRole("button")).toHaveCount(1);
+  await expect(ui.ok).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expectClosed(page, ui, trigger);
+  await page.evaluate(() => { window.beginAlert(); });
+  await expect(ui.ok).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expectClosed(page, ui, trigger);
+  await eventLog(page, "alerts").toEqual(["closed", "closed"]);
+  await eventLog(page, "hostEscapes").toBe(0);
+});
+
+test("a second alert replaces the open one, and both resolve when it closes", async ({ page }) => {
+  await page.evaluate(() => { window.beginAlert(); });
+  await expect(alert(page).ok).toBeFocused();
+  await page.evaluate(() => { window.beginAlert({ title: "Push failed", message: "Rejected by the remote." }); });
+  const ui = alert(page, "Push failed");
+  await expect(ui.panel).toHaveAccessibleDescription("Rejected by the remote.");
+  await expect(page.getByRole("alertdialog")).toHaveCount(1);
+  await expect(ui.ok).toBeFocused();
+  await eventLog(page, "alerts").toEqual([]);
+  await ui.ok.click();
+  await expectClosed(page, ui);
+  await eventLog(page, "alerts").toEqual(["closed", "closed"]);
+});
+
+test("an alert asked for during a confirmation opens after the confirmation closes", async ({ page }) => {
+  const confirm = confirmation(page);
+  await confirm.trigger.press("Enter");
+  await expect(confirm.cancel).toBeFocused();
+  await page.evaluate(() => { window.beginAlert(); });
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await confirm.cancel.click();
+  await expect(alert(page).ok).toBeFocused();
+  await eventLog(page, "confirmations").toEqual([false]);
+  await alert(page).ok.click();
+  await eventLog(page, "alerts").toEqual(["closed"]);
+});
+
+test("with focus outside it, an alert opens inside the open modal and takes input", async ({ page }) => {
+  const ui = alert(page);
+  await page.getByRole("button", { name: "Open settings" }).click();
+  await page.evaluate(() => {
+    document.activeElement.blur();
+    window.beginAlert();
+  });
+  await expect(ui.ok).toBeFocused();
+  expect(await ui.panel.evaluate(node => !!node.closest("#settings-dialog"))).toBe(true);
+  await ui.ok.click();
+  await expect(ui.panel).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Settings", exact: true })).toBeVisible();
+  await eventLog(page, "alerts").toEqual(["closed"]);
+});
+
 test.describe("coarse pointer", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 

@@ -11,6 +11,7 @@ const props = defineProps({
   confirmLabel: String,
   cancelLabel: String,
   destructive: Boolean,
+  alert: Boolean,
   trigger: Object,
   signal: Object,
   presentation: { type: String, default: "auto" },
@@ -171,7 +172,7 @@ onUnmounted(() => {
     <DialogRoot open @update:open="open => { if (!open) cancel(); }">
       <DialogPortal disabled>
         <DialogOverlay class="pilot-confirm-backdrop" />
-        <DialogContent :class="mobile ? 'pilot-confirm pilot-confirm-mobile' : 'pilot-confirm'" v-bind="content">
+        <DialogContent :class="mobile ? 'pilot-confirm pilot-confirm-mobile' : 'pilot-confirm'" v-bind="content" :role="alert ? 'alertdialog' : 'dialog'">
           <div data-slot="header">
             <DialogTitle data-slot="title">{{ title || "Confirm action" }}</DialogTitle>
             <DialogDescription v-if="description" data-slot="description">{{ description }}</DialogDescription>
@@ -187,14 +188,17 @@ onUnmounted(() => {
             <p class="pilot-confirm-alert" role="alert">{{ state.error }}</p>
           </div>
           <div data-slot="footer">
+            <!-- An alert's one button is the cancel button: it takes focus and any dismissal closes it. -->
             <button
               ref="cancelButton"
               type="button"
               data-pilot-confirm-cancel
+              :data-pilot-confirm-accept="alert ? '' : undefined"
               :disabled="state.pending"
               @click="cancel"
-            >{{ cancelLabel || "Cancel" }}</button>
+            >{{ alert ? confirmLabel || "OK" : cancelLabel || "Cancel" }}</button>
             <button
+              v-if="!alert"
               type="button"
               :data-pilot-confirm-accept="destructive ? 'destructive' : ''"
               :disabled="state.pending || state.disabled"

@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test as base } from "@playwright/test";
 
-// The plain-JS behaviours: separator, drawer, Android Back, pull to refresh, select sheet, status-bar tap.
+// The plain-JS behaviours: separator, drawer, Android Back, pull to refresh, select sheet, status-bar tap, touch input.
 const origin = "http://shared-behaviours.test";
 const bundle = await readFile(new URL("../.contract-build/menu.js", import.meta.url));
 const html = `<!doctype html><meta charset="utf-8"><title>Behaviours</title>
@@ -271,4 +271,26 @@ test("a status-bar tap scrolls the scrolled pane under the screen centre to the 
   await page.evaluate(() => { document.getElementById("pane").scrollTop = 800; window.stopTap(); dispatchEvent(new Event("statusbartap")); });
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => document.getElementById("pane").scrollTop)).toBe(800);
+});
+
+test("touch input marks the page until a mouse press or Tab, and stops on request", async ({ page }) => {
+  const marked = () => page.evaluate(() => document.documentElement.classList.contains("touch-input"));
+  const press = pointerType => page.evaluate(pointerType =>
+    document.querySelector("main").dispatchEvent(new PointerEvent("pointerdown", { pointerType, bubbles: true })), pointerType);
+  await page.evaluate(() => { window.stopTouch = window.controls.markTouchInput(); });
+  expect(await marked()).toBe(true);
+  await press("mouse");
+  expect(await marked()).toBe(false);
+  await press("touch");
+  expect(await marked()).toBe(true);
+  await page.keyboard.press("a");
+  expect(await marked()).toBe(true);
+  await page.keyboard.press("Tab");
+  expect(await marked()).toBe(false);
+  await press("pen");
+  expect(await marked()).toBe(true);
+  await page.evaluate(() => window.stopTouch());
+  expect(await marked()).toBe(false);
+  await press("touch");
+  expect(await marked()).toBe(false);
 });
