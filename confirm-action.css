@@ -97,6 +97,9 @@
   outline-offset: var(--chrome-focus-offset);
 }
 
+/* markTouchInput: the sheet focuses a button on open, which a tap should not show as a ring. */
+.touch-input .pilot-confirm [data-slot="footer"] > button:focus-visible { outline: none; }
+
 .pilot-confirm [data-slot="footer"] > button:disabled {
   opacity: var(--chrome-disabled-opacity);
   cursor: default;

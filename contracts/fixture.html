@@ -23,7 +23,7 @@
   <div id="popover" popover></div>
 </dialog>
 <script type="module">
-  import { createRowMenu, mountPhoneRowMenu, confirmAction, mountToolbarRefresh, chromePreference } from "/menu.js";
+  import { createRowMenu, mountPhoneRowMenu, alertAction, confirmAction, mountToolbarRefresh, chromePreference } from "/menu.js";
   window.chromePref = chromePreference("contract.solidChrome");
 
   const byId = id => document.getElementById(id);
@@ -32,7 +32,7 @@
   const menu = createRowMenu();
   const events = {
     selections: [], menuCloses: [], lastBounds: [], mounts: [], refreshes: [],
-    confirmations: [], confirmCalls: 0, hostEscapes: 0, parentCancels: 0,
+    confirmations: [], alerts: [], confirmCalls: 0, hostEscapes: 0, parentCancels: 0,
   };
   window.events = events;
 
@@ -100,6 +100,13 @@
   for (const id of ["delete", "nested-delete"]) {
     byId(id).onclick = event => window.beginConfirmation({ trigger: event.currentTarget });
   }
+  window.beginAlert = (options = {}) => alertAction({
+    title: "Sync failed",
+    message: "The network is unreachable.",
+    ...options,
+  }).then(result => {
+    events.alerts.push(result ?? "closed");
+  });
   window.beginPendingConfirmation = () => window.beginConfirmation({
     trigger: byId("delete"),
     onConfirm: () => {

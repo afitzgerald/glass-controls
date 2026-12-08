@@ -88,6 +88,7 @@
   <button id="solid" aria-pressed="false">Reduce transparency</button>
   <button id="open-menu">Open row menu</button>
   <button id="open-confirm">Open confirmation</button>
+  <button id="open-alert">Open alert</button>
   <button id="motion" aria-pressed="false">Reduce motion</button>
 </div>
 
@@ -144,7 +145,7 @@
 </section>
 
 <script type="module">
-  import { createRowMenu, confirmAction, mountToolbarRefresh, chromePreference } from "/menu.js";
+  import { createRowMenu, alertAction, confirmAction, mountToolbarRefresh, chromePreference } from "/menu.js";
 
   const pref = chromePreference("catalog.solidChrome");
   const solid = document.getElementById("solid");
@@ -202,5 +203,9 @@
   open.onclick = () => confirmAction({
     title: "Delete session?", description: "This permanently deletes the session.",
     confirmLabel: "Delete session", destructive: true, trigger: open,
+  });
+  const openAlert = document.getElementById("open-alert");
+  openAlert.onclick = () => alertAction({
+    title: "Sync failed", message: "The network is unreachable. Check the connection and try again.", trigger: openAlert,
   });
 </script>

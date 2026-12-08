@@ -14,6 +14,11 @@ const root = new URL("../catalog/", import.meta.url).pathname;
 test.use({ viewport: { width: 900, height: 900 } });
 
 // Reviewers open catalog/*.png to see each role in light and dark, default and solid.
+// The sheet and its scrim fade in; wait for them to rest before the screenshot.
+const settled = page => page.evaluate(() => Promise.all(document.getAnimations()
+  .filter(animation => animation.effect?.target?.matches?.(".pilot-confirm, .pilot-confirm-backdrop"))
+  .map(animation => animation.finished)));
+
 test("catalog renders every role and control in each state", async ({ page }, info) => {
   const out = `${root}${info.project.name}/`;
   const errors = [];
@@ -47,9 +52,17 @@ test("catalog renders every role and control in each state", async ({ page }, in
 
       await page.getByRole("button", { name: "Open confirmation" }).click();
       await expect(page.getByRole("dialog", { name: "Delete session?" })).toBeVisible();
+      await settled(page);
       await page.screenshot({ path: `${name}-confirm.png` });
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog", { name: "Delete session?" })).toHaveCount(0);
+
+      await page.getByRole("button", { name: "Open alert" }).click();
+      await expect(page.getByRole("alertdialog", { name: "Sync failed" })).toBeVisible();
+      await settled(page);
+      await page.screenshot({ path: `${name}-alert.png` });
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("alertdialog")).toHaveCount(0);
     }
   }
 

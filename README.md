@@ -7,7 +7,7 @@ The package ships source. Your app compiles it with Vite and `@vitejs/plugin-vue
 ## Install
 
 ```sh
-npm install vue reka-ui github:afitzgerald/glass-controls#v0.5.0
+npm install vue reka-ui github:afitzgerald/glass-controls#v0.5.1
 ```
 
 ## Tokens
@@ -116,7 +116,7 @@ With Vite, import it as `glass-controls/chrome-boot.js?url` or copy it into `pub
 ## Controls
 
 ```js
-import { createRowMenu, mountPhoneRowMenu, confirmAction, mountToolbarRefresh } from "glass-controls";
+import { createRowMenu, mountPhoneRowMenu, confirmAction, alertAction, mountToolbarRefresh } from "glass-controls";
 
 // Desktop context menu anchored to a point or element.
 const menu = createRowMenu();
@@ -140,6 +140,17 @@ const ok = await confirmAction({
   onConfirm: async () => deleteSession(), // optional pending action; a rejection keeps the dialog open
 });
 
+// One-button alert in the same sheet (role="alertdialog"). OK, Escape and the scrim all close it;
+// it resolves when it closes. A second alert replaces the open one's title and message (both
+// promises resolve when it closes). An alert asked for while a confirmation is open waits for it.
+await alertAction({
+  title: "Sync failed", message: String(error),
+  okLabel: "OK",                         // default
+  trigger, container, signal,            // as confirmAction
+});
+// Both default to the open dialog that holds the focused element, then the last open modal
+// <dialog>, then <body>, so an alert from background work is not left inert behind a modal.
+
 // Mount a Refresh button into a slot element. Other attributes pass through to the <button>.
 // Without an icon, `label` is the button text.
 const button = mountToolbarRefresh(slot, { "aria-label": "Refresh", icon: svg, onClick: refresh });
@@ -149,6 +160,11 @@ const button = mountToolbarRefresh(slot, { "aria-label": "Refresh", icon: svg, o
 // so its ring stays after the pick. This marks such a select with data-pointer until the next
 // key press. Draw select rings with :focus-visible:not([data-pointer]).
 const stop = markPointerSelects();
+
+// Call once on touch-first platforms (phones). Keeps <html class="touch-input"> while input is
+// touch or pen: set at start and on a touch or pen press, cleared by a mouse press or Tab.
+// Hide focus rings a tap caused with `.touch-input` selectors; the confirmation and alert do.
+const stopTouch = markTouchInput();
 ```
 
 Your app owns commands, permission checks, stale-target validation and native integration. The controls own rendering, keyboard navigation, focus restoration and dismissal.
@@ -219,7 +235,7 @@ npx playwright install chromium webkit
 npm test
 ```
 
-`npm test` also renders `catalog.html` and writes a screenshot of every role, the menu and the confirmation, in light and dark and in default and solid, to `catalog/<browser>/*.png` (gitignored). It also writes `motion-default*.png` and `motion-reduced*.png` for the menu, the centered sheet, the phone sheet and a busy Refresh button.
+`npm test` also renders `catalog.html` and writes a screenshot of every role, the menu, the confirmation and the alert, in light and dark and in default and solid, to `catalog/<browser>/*.png` (gitignored). It also writes `motion-default*.png` and `motion-reduced*.png` for the menu, the centered sheet, the phone sheet and a busy Refresh button.
 
 The contracts also check that, with reduced motion emulated (media query and `data-motion`), a menu and a confirmation open and close at once with `0s` computed durations and unchanged focus.
 
@@ -227,7 +243,14 @@ Each scenario also fails on any `console.error` or uncaught page error. Apps tes
 
 ## Catalog
 
-`npm run catalog` serves `catalog.html` with Vite. It shows each role over a busy background, the controls, a scroll-edge section (scroll edge, pressed fill, hairline, sizes and type), a Motion section and Reduce transparency and Reduce motion toggles. Follow the system light/dark setting.
+`npm run catalog` serves `catalog.html` with Vite. It shows each role over a busy background, the controls (menu, confirmation, alert, Refresh), a scroll-edge section (scroll edge, pressed fill, hairline, sizes and type), a Motion section and Reduce transparency and Reduce motion toggles. Follow the system light/dark setting.
+
+## Changing the package
+
+- **Keep the catalog current.** Every visible control or state you add or change gets a way to show it in `catalog.html` and a screenshot in `contracts/catalog.spec.js` (light and dark, default and solid). Wait for the surface's open animation to end before the screenshot. Check the screenshots before you release.
+- **Add a contract.** New behaviour gets a scenario in `contracts/` (or a unit test in `tests/`) that fails without it.
+- **Stay app-neutral.** Code, comments, tests and this README describe behaviour in generic terms. They don't name the apps that use the package or point into their repositories.
+- **Version.** A change that keeps every existing export working as documented, including new exports and fixes, is a point release (`0.5.0` → `0.5.1`). A change that removes or renames an export, or changes documented behaviour an app relies on, bumps the minor version (`0.5.x` → `0.6.0`). Release with a commit on `main` whose subject ends in `(X.Y.Z)`, plus a `vX.Y.Z` tag, and update the install line above.
 
 ## License
 
