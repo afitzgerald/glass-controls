@@ -8,6 +8,14 @@ export { PhoneRowMenu, mountPhoneRowMenu } from "./phone-row-menu.js";
 export { chromePreference } from "./chrome-pref.js";
 export { ToolbarRefresh, mountToolbarRefresh } from "./toolbar-refresh.js";
 export { markPointerSelects } from "./select-focus.js";
+export { bindSheetHandle } from "./sheet-handle.js";
+export { vModalDialog } from "./modal-dialog.js";
+export { bindSeparator } from "./separator.js";
+export { bindDrawer, dismissDialog } from "./drawer.js";
+export { installAndroidBack } from "./android-back.js";
+export { bindPullRefresh } from "./pull-refresh.js";
+export { interceptSelects, selectChoices } from "./select-sheet.js";
+export { installStatusBarTap } from "./status-bar-tap.js";
 
 export function createRowMenu() {
   const root = document.createElement("div");

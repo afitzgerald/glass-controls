@@ -1,13 +1,13 @@
 # glass-controls
 
-Row menus, confirmations and a toolbar Refresh button for Tauri apps, plus shared Liquid Glass–style chrome tokens. The controls are Vue 3 components built on [Reka UI](https://reka-ui.com). A small mount API also lets non-Vue code open them. `tokens.css` defines the shared chrome material and a solid high-contrast fallback.
+Row menus, confirmations, a toolbar Refresh button and shared sheet, pane and phone behaviours for Tauri apps, plus shared Liquid Glass–style chrome tokens. The controls are Vue 3 components built on [Reka UI](https://reka-ui.com). A small mount API also lets non-Vue code open them. `tokens.css` defines the shared chrome material and a solid high-contrast fallback.
 
 The package ships source. Your app compiles it with Vite and `@vitejs/plugin-vue`, so the app keeps a single Vue runtime.
 
 ## Install
 
 ```sh
-npm install vue reka-ui github:afitzgerald/glass-controls#v0.4.3
+npm install vue reka-ui github:afitzgerald/glass-controls#v0.5.0
 ```
 
 ## Tokens
@@ -153,9 +153,65 @@ const stop = markPointerSelects();
 
 Your app owns commands, permission checks, stale-target validation and native integration. The controls own rendering, keyboard navigation, focus restoration and dismissal.
 
+## Behaviours
+
+Plain-JS gestures and platform glue with no markup of their own. Your app keeps its classes and look. Each `bind*` function takes an optional `signal` (an `AbortSignal`) that removes its listeners.
+
+```js
+import {
+  bindSeparator, bindSheetHandle, bindDrawer, dismissDialog, vModalDialog,
+  bindPullRefresh, installAndroidBack, interceptSelects, selectChoices, installStatusBarTap,
+} from "glass-controls";
+
+// A role="separator" that resizes a pane. Pointer drag (with capture), arrows (Shift for a bigger
+// step), Home/End to the bounds, Enter or double-click to reset. It keeps aria-valuemin/max/now
+// (and aria-valuetext) up to date and adds `resizing` to the handle while dragging.
+const sync = bindSeparator(handle, {
+  get: () => pane.getBoundingClientRect().width,
+  set: width => root.style.setProperty("--pane-width", `${width}px`), // already clamped
+  min: 200, max: () => root.clientWidth - 400,   // numbers or functions
+  axis: "x",                                     // "y" uses clientY and ArrowUp/ArrowDown
+  direction: 1,                                  // -1 (or a function) for a pane on the right
+  reset: () => root.style.removeProperty("--pane-width"),
+  valueText: width => `${width} points`,
+  onStart, onEnd: cancelled => {},               // cancelled after pointercancel
+});
+// Call sync() when the layout changes, so the ARIA bounds stay right.
+
+// A bottom-sheet grab handle: a tap, a swipe up and a swipe down each get a callback, and onDrag
+// reports the offset while dragging. Keyboard and assistive-technology clicks always count as a tap.
+bindSheetHandle(button, { onTap, onSwipeUp, onSwipeDown, onDrag, onDragEnd, preserveFocus: false });
+
+// An iOS-style drawer: a drag down from the top 72px, or a tap on the backdrop, dismisses the
+// dialog. Dismissing sends a cancelable "cancel" first, so a sheet busy saving can refuse.
+bindDrawer(dialog, { dragArea: 72, distance: 120 });
+dismissDialog(dialog);                           // the same cancel-then-close, on demand
+
+// Vue: keep a <dialog> open as a modal while the component draws it.
+// <dialog v-modal-dialog v-if="open">…</dialog>
+
+// Pull down on a list at its top to refresh. Draw your own hint from onHint.
+bindPullRefresh(list, { refresh, isRefreshing: () => busy, onHint: ({ height, ready }) => {}, threshold: 70 });
+
+// Android: MainActivity calls window.appBack() before Back reaches the WebView history. It closes
+// an open menu or popover first, then dismisses the top modal dialog. Returns false when nothing
+// is open or skip(dialog) is true. Returns a function that removes the bridge.
+installAndroidBack("appBack", { skip: dialog => dialog.id === "diff-sheet" });
+
+// Android: show your own sheet in place of the native <select> popup. selectChoices gives the
+// select's accessible name and its options in groups; each choice's pick() sets the value and fires
+// input and change, so the code that owns the select needs no changes.
+interceptSelects(select => openSheet(selectChoices(select)));
+// → { title, groups: [{ label, choices: [{ label, selected, disabled, pick() }] }] }
+
+// iOS: the native shell dispatches a `statusbartap` window event; this scrolls the scrolled pane
+// under the screen centre back to the top. Returns a function that removes the listener.
+installStatusBarTap();
+```
+
 ## Contracts
 
-`npm test` builds a self-contained bundle and runs the shared behaviour contracts in Chromium and WebKit:
+`npm test` runs the unit tests in `tests/`, then builds a self-contained bundle and runs the shared behaviour contracts in Chromium and WebKit (the touch gestures run in Chromium only, since desktop WebKit has no `Touch`):
 
 ```sh
 npm ci
