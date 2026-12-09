@@ -11,5 +11,5 @@ Read README.md first, especially "Changing the package". Its rules apply to ever
 
 - `npm ci`, `npx playwright install chromium webkit`, then `npm test` (unit tests, bundle build, contracts in Chromium and WebKit, catalog screenshots in `catalog/<browser>/`).
 - `npm run catalog` serves the catalog with Vite.
-- Release: bump `version` in `package.json` and `package-lock.json`, and the install tag in the README. Land one commit on `main` whose subject ends in `(X.Y.Z)` (squash-merge the PR with that subject), then tag that commit `vX.Y.Z` and push the tag.
+- Release: bump `version` in `package.json` and `package-lock.json`, and the install tag in the README. Give the release commit a subject ending in `(X.Y.Z)` and merge the PR into `main` (a normal merge, no squash). Then tag that release commit, not the merge commit, `vX.Y.Z` and push the tag.
 - The WebKit status-bar-tap contract is occasionally flaky under load; a rerun passes. It is not caused by unrelated changes.
