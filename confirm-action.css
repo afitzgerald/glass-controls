@@ -37,6 +37,7 @@
 
 .pilot-confirm [data-slot="title"] { margin: 0; font-size: 15px; font-weight: 700; }
 .pilot-confirm [data-slot="description"] { margin: 6px 0 0; font: inherit; }
+.pilot-confirm [data-slot="content"] { margin-top: 12px; }
 .pilot-confirm:has(.pilot-confirm-items) [data-slot="description"] { white-space: pre-line; }
 .pilot-confirm-items {
   box-sizing: border-box;

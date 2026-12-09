@@ -81,14 +81,47 @@
   .row { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; position: relative; }
   .phone-stage { padding-bottom: 0; display: flex; align-items: flex-end; min-height: 200px; }
   .phone-stage .sheet { align-self: flex-end; width: 100%; }
+
+  /* Phone layout: grouped list, search, glass buttons, grabber and the floating tab bar. */
+  .phone {
+    position: relative; width: 360px; height: 470px; overflow: hidden; border-radius: 28px;
+    background: var(--grouped-background); color: CanvasText; font-size: var(--chrome-font-nav);
+  }
+  .phone-nav { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; }
+  .phone-nav strong { font-weight: 600; }
+  .phone-nav svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+  .phone-search {
+    display: block; box-sizing: border-box; width: calc(100% - 32px); height: var(--search-height); margin: 4px 16px 12px;
+    padding: 0 16px; border: 0; border-radius: 999px; background: var(--search-fill); color: inherit; font: inherit;
+  }
+  .phone-group { margin: 0 16px; overflow: hidden; border-radius: var(--grouped-radius); background: var(--grouped-cell); }
+  .phone-group div { min-height: var(--chrome-hit-target); padding: 11px 16px; box-sizing: border-box; }
+  .phone-group div + div { border-top: 1px solid var(--chrome-hairline); }
+  /* The real tab bar is fixed to the viewport; pin it inside the phone frame here. */
+  .phone .chrome-tab-bar { position: absolute; bottom: 14px; }
+  .chrome-tab-bar span { flex: 1; display: grid; place-items: center; border-radius: 999px; }
+  .chrome-tab-bar span[aria-current] { background: var(--control-group-selected); }
+  .phone.detents { display: flex; flex-direction: column; justify-content: flex-end; --sheet-detent-medium: 200px; }
+  .phone.detents .chrome-detent-sheet[data-detent="large"] { height: calc(100% - 40px); }
+  .chrome-detent-sheet { padding: 0 16px; border: 1px solid var(--sheet-border); background: var(--sheet-fill); color: var(--sheet-fg);
+    -webkit-backdrop-filter: var(--sheet-blur); backdrop-filter: var(--sheet-blur); }
+  .phone-sheet {
+    width: 360px; height: 160px; padding: 0 16px; border: 1px solid var(--sheet-border); border-bottom: 0;
+    border-radius: var(--sheet-radius-phone) var(--sheet-radius-phone) 0 0;
+    background: var(--sheet-fill); color: var(--sheet-fg);
+    -webkit-backdrop-filter: var(--sheet-blur); backdrop-filter: var(--sheet-blur);
+  }
+  .phone-sheet h3 { margin: 4px 0 6px; font-size: var(--chrome-font-nav); }
 </style>
 <h1>glass-controls catalog</h1>
-<p>Each role over a busy background. Toggle the scheme with the system setting; toggle solid here.</p>
+<p>Each role over a busy background. Toggle the scheme with the system setting; toggle solid or more opaque glass here.</p>
 <div class="bar">
   <button id="solid" aria-pressed="false">Reduce transparency</button>
+  <button id="tinted" aria-pressed="false">More opaque glass</button>
   <button id="open-menu">Open row menu</button>
   <button id="open-confirm">Open confirmation</button>
   <button id="open-alert">Open alert</button>
+  <button id="open-content">Open merge confirmation</button>
   <button id="motion" aria-pressed="false">Reduce motion</button>
 </div>
 
@@ -133,6 +166,37 @@
   </div>
 </section>
 
+<section id="phone-layout" class="stage">
+  <p>Phone layout: grouped list, search, glass buttons, grabber, tab bar, detents</p>
+  <div class="row">
+    <div class="phone">
+      <div class="phone-nav">
+        <button class="chrome-glass-button" aria-label="Back"><svg viewBox="0 0 18 18"><path d="M11 3 5 9l6 6"/></svg></button>
+        <strong>Inbox</strong>
+        <button class="chrome-glass-button">12% <span aria-hidden="true">+</span></button>
+      </div>
+      <input class="phone-search" type="search" placeholder="Search" aria-label="Search">
+      <div class="phone-group"><div>Needs your review</div><div>Your pull requests</div><div>Following</div></div>
+      <nav class="chrome-tab-bar" id="catalog-tabs" aria-label="Tabs"><span aria-current="page">Inbox</span><span>Following</span><span>Settings</span></nav>
+    </div>
+    <div class="phone-sheet">
+      <button class="chrome-grabber" aria-label="Resize sheet"></button>
+      <h3>Bottom sheet</h3>
+      <p>The grabber strip is the hit area; the bar is 36 by 5.</p>
+      <button class="chrome-glass-button" disabled>Disabled</button>
+      <button class="chrome-glass-button" data-prominent>Merge</button>
+    </div>
+    <div class="phone detents">
+      <p style="margin: 16px">Swipe the grabber, or press it, to move between detents.</p>
+      <div class="chrome-detent-sheet" id="detent-sheet">
+        <button class="chrome-grabber" id="detent-grabber" aria-label="Resize sheet"></button>
+        <h3 style="margin: 0 0 6px">Detent sheet</h3>
+        <p>Medium floats inset with every corner round; large rounds only the top.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section id="motion-demo" class="stage">
   <p>Motion</p>
   <div class="group" role="group" aria-label="Motion demos">
@@ -145,13 +209,20 @@
 </section>
 
 <script type="module">
-  import { createRowMenu, alertAction, confirmAction, mountToolbarRefresh, chromePreference } from "/menu.js";
+  import { createRowMenu, alertAction, confirmAction, mountToolbarRefresh, chromePreference, bindSheetDetents } from "/menu.js";
 
   const pref = chromePreference("catalog.solidChrome");
   const solid = document.getElementById("solid");
-  const sync = () => solid.setAttribute("aria-pressed", String(pref.get()));
-  solid.onclick = () => { pref.set(!pref.get()); sync(); };
+  const tinted = document.getElementById("tinted");
+  const sync = () => {
+    solid.setAttribute("aria-pressed", String(pref.level() === "solid"));
+    tinted.setAttribute("aria-pressed", String(pref.level() === "tinted"));
+  };
+  solid.onclick = () => { pref.setLevel(pref.level() === "solid" ? "default" : "solid"); sync(); };
+  tinted.onclick = () => { pref.setLevel(pref.level() === "tinted" ? "default" : "tinted"); sync(); };
   pref.apply(); sync();
+  window.catalogLevel = level => { pref.setLevel(level); sync(); };
+  bindSheetDetents(document.getElementById("detent-sheet"), document.getElementById("detent-grabber"));
 
   mountToolbarRefresh(document.getElementById("refresh-slot"), {
     "aria-label": "Refresh", title: "Refresh",
@@ -204,6 +275,17 @@
     title: "Delete session?", description: "This permanently deletes the session.",
     confirmLabel: "Delete session", destructive: true, trigger: open,
   });
+  const openContent = document.getElementById("open-content");
+  openContent.onclick = () => {
+    const label = document.createElement("label");
+    label.append("Merge method ");
+    const select = document.createElement("select");
+    for (const name of ["Squash and merge", "Merge commit", "Rebase and merge"]) select.append(new Option(name));
+    label.append(select);
+    confirmAction({
+      title: "Merge pull request?", description: "Merge into main.", confirmLabel: "Merge", content: label, trigger: openContent,
+    });
+  };
   const openAlert = document.getElementById("open-alert");
   openAlert.onclick = () => alertAction({
     title: "Sync failed", message: "The network is unreachable. Check the connection and try again.", trigger: openAlert,

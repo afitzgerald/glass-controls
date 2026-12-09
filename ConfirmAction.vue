@@ -18,9 +18,11 @@ const props = defineProps({
   dismissOnOutside: { type: Boolean, default: undefined },
   review: Function,
   onConfirm: Function,
+  content: Object,
 });
 const emit = defineEmits(["resolve"]);
 const surface = useTemplateRef("surface");
+const contentHost = useTemplateRef("contentHost");
 const cancelButton = useTemplateRef("cancelButton");
 const previousFocus = document.activeElement;
 const origin = props.trigger ?? previousFocus;
@@ -142,6 +144,8 @@ onMounted(async () => {
   // Reka's portal renders in the first update, even with Teleport disabled.
   await nextTick();
   if (settled) return;
+  // The caller keeps a reference to its element and reads it after the promise resolves.
+  if (props.content) contentHost.value?.append(props.content);
   if (!cancelButton.value || props.signal?.aborted || !root.isConnected || (parentDialog && !parentDialog.open)) {
     invalidate();
     return;
@@ -177,6 +181,7 @@ onUnmounted(() => {
             <DialogTitle data-slot="title">{{ title || "Confirm action" }}</DialogTitle>
             <DialogDescription v-if="description" data-slot="description">{{ description }}</DialogDescription>
           </div>
+          <div v-if="content" ref="contentHost" data-slot="content" />
           <div v-if="review || onConfirm" data-slot="body">
             <ul v-if="review && state.items.length" class="pilot-confirm-items" role="list" tabindex="0" aria-label="Items to review">
               <li v-for="({ label, detail, warning }, index) in state.items" :key="index" :data-warning="warning || undefined">

@@ -295,3 +295,92 @@ test("touch input marks the page until a mouse press or Tab, and stops on reques
   await press("touch");
   expect(await marked()).toBe(false);
 });
+
+test("the tab bar minimizes while content scrolls down and returns on a scroll up or at the top", async ({ page }) => {
+  await page.evaluate(() => {
+    document.querySelector("main").innerHTML =
+      '<div id="list" style="height:300px;overflow:auto"><div style="height:3000px"></div></div><nav id="tabs"></nav>';
+    window.controls.bindTabBarMinimize(document.getElementById("list"), document.getElementById("tabs"));
+  });
+  const minimized = () => page.evaluate(() => "minimized" in document.getElementById("tabs").dataset);
+  const scrollTo = top => page.evaluate(top => {
+    const list = document.getElementById("list");
+    list.scrollTop = top;
+    list.dispatchEvent(new Event("scroll"));
+  }, top);
+  await scrollTo(4);
+  expect(await minimized()).toBe(false); // under the threshold
+  await scrollTo(60);
+  expect(await minimized()).toBe(true);
+  await scrollTo(400);
+  await scrollTo(395);
+  expect(await minimized()).toBe(true); // a small jitter up keeps it small
+  await scrollTo(370);
+  expect(await minimized()).toBe(false);
+  await scrollTo(500);
+  expect(await minimized()).toBe(true);
+  await scrollTo(0);
+  expect(await minimized()).toBe(false);
+});
+
+test("sheet detents move one step per swipe, toggle on tap and dismiss from the smallest", async ({ page }) => {
+  await page.evaluate(() => {
+    document.querySelector("main").innerHTML =
+      '<div id="sheet"><button id="grab" style="display:block;width:200px;height:40px">Resize sheet</button></div>';
+    window.log = [];
+    window.detents = window.controls.bindSheetDetents(document.getElementById("sheet"), document.getElementById("grab"), {
+      onChange: detent => log.push(detent), onDismiss: () => log.push("dismiss"),
+    });
+  });
+  const detent = () => page.evaluate(() => document.getElementById("sheet").dataset.detent);
+  const box = await page.locator("#grab").boundingBox();
+  const swipe = async dy => {
+    await page.mouse.move(box.x + 100, box.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 100, box.y + 20 + dy, { steps: 4 });
+    await page.mouse.up();
+  };
+  expect(await detent()).toBe("medium");
+  await swipe(-80);
+  expect(await detent()).toBe("large");
+  await swipe(-80);
+  expect(await detent()).toBe("large"); // already the largest
+  await swipe(80);
+  expect(await detent()).toBe("medium");
+  await swipe(80);
+  expect(await detent()).toBe("medium");
+  await page.locator("#grab").press("Enter");
+  expect(await detent()).toBe("large");
+  await page.locator("#grab").click();
+  expect(await detent()).toBe("medium");
+  await page.evaluate(() => window.detents.set("large"));
+  expect(await page.evaluate(() => [window.detents.get(), log])).toEqual(["large", ["large", "medium", "dismiss", "large", "medium", "large"]]);
+});
+
+test("the transparency preference stores three levels and falls back only on the named platforms", async ({ page }) => {
+  const chrome = () => page.evaluate(() => document.documentElement.dataset.chrome ?? null);
+  await page.evaluate(() => {
+    localStorage.clear();
+    window.pref = window.controls.chromePreference("contract.levels");
+  });
+  expect(await page.evaluate(() => [pref.level(), pref.get()])).toEqual(["default", false]);
+  await page.evaluate(() => pref.setLevel("tinted"));
+  expect(await chrome()).toBe("tinted");
+  expect(await page.evaluate(() => [pref.level(), pref.get(), localStorage.getItem("contract.levels")])).toEqual(["tinted", false, "tinted"]);
+  await page.evaluate(() => pref.set(true));
+  expect(await page.evaluate(() => [pref.level(), localStorage.getItem("contract.levels")])).toEqual(["solid", "1"]);
+  // Turning it off is stored, so a solid fallback cannot bring it back.
+  await page.evaluate(() => pref.set(false));
+  expect(await chrome()).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("contract.levels"))).toBe("0");
+
+  const fallback = await page.evaluate(() => {
+    localStorage.clear();
+    const here = window.controls.chromePreference("contract.fallback", { fallback: "solid" }).level();
+    const elsewhere = window.controls.chromePreference("contract.fallback", { fallback: "solid", fallbackPlatforms: ["NoSuchPlatform"] }).level();
+    const saved = window.controls.chromePreference("contract.fallback", { fallback: "solid" });
+    saved.set(false);
+    return [here, elsewhere, saved.level()];
+  });
+  expect(fallback).toEqual(["solid", "default", "default"]);
+});

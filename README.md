@@ -7,7 +7,7 @@ The package ships source. Your app compiles it with Vite and `@vitejs/plugin-vue
 ## Install
 
 ```sh
-npm install vue reka-ui github:afitzgerald/glass-controls#v0.5.2
+npm install vue reka-ui github:afitzgerald/glass-controls#v0.5.3
 ```
 
 ## Tokens
@@ -35,7 +35,55 @@ Shared values for common chrome. Use them for chrome only. Body, diff and termin
 | `--chrome-font-label` | `13px` | same | Menu rows, group headings, sheet text |
 | `--chrome-font-nav` | `17px` | same | Phone navigation title and bar buttons |
 
-Control radii, selected-row tint, accent colours and a focus colour that follows the system accent stay with each app.
+Control radii, selected-row tint and accent colours stay with each app. `--chrome-focus` follows the system accent where WebKit exposes it (`-apple-system-control-accent`, so a Mac set to purple draws purple rings) and is system blue elsewhere; forced colours use `Highlight`.
+
+`--control-group-tint` and `--control-group-tint-fg` carry the focus colour through the control-group material for one primary action (`.chrome-glass-button[data-prominent]`). It is 85% opaque, 97% when tinted and opaque when solid.
+
+### Dynamic Type
+
+On iOS, opt in with `<html data-chrome-type="dynamic">`. The root takes the system body text style, so the chrome sizes follow the Text Size and Bold Text settings: `--chrome-font-nav` becomes `1rem` (17px at the default size), `-label` `.765rem`, `-caption` `.647rem`, and the hit target, search field, phone menu row and tab bar grow with the text but never shrink below their defaults. Body, diff and terminal text that use `rem` follow too. Leave it off on the Mac, where the body style is 13px. Engines without the system text styles keep the fixed sizes.
+
+### Phone layout
+
+Shared sizes for phone screens. They are opaque or tinted, never blurred, so solid mode leaves them unchanged; forced colors maps the fills to system colours.
+
+| Variable | Default | Use |
+| --- | --- | --- |
+| `--grouped-background` | `#f2f2f7` / `#1c1c1e` | Behind an inset grouped list |
+| `--grouped-cell` | `#fff` / `#2c2c2e` | A group's rows |
+| `--grouped-radius` | `26px` | A group's corners |
+| `--search-fill` | `#7676801f` / `#7676803d` (a tint) | Capsule search field, over any background |
+| `--search-height` | `44px` | Search field height |
+| `--tab-bar-height` | `62px` | Floating tab bar; draw it in the control-group material |
+| `--tab-bar-inset` | `21px` | Gap between the tab bar and the screen edges |
+| `--phone-menu-width`, `--phone-menu-radius`, `--phone-menu-row-height` | `250px`, `36px`, `42px` | The phone row menu panel |
+| `--grabber-fill` | `#c7c7cc` / `#5a5a5e` | The bar of `.chrome-grabber` |
+| `--tab-bar-height-minimized` | `44px` | `.chrome-tab-bar[data-minimized]` |
+| `--tab-bar-bottom` | `max(14px, safe area − 12px)` | Tab bar distance from the bottom, above the home indicator |
+| `--sheet-detent-medium` | `50dvh` | Height of a sheet at its medium detent |
+| `--sheet-inset` | `8px` | Gap around a medium-detent sheet |
+
+Two classes draw common phone chrome from the tokens:
+
+```html
+<!-- 44px circle (one icon) or capsule (wider content) in the control-group material.
+     Hover and press tint the material; focus draws the chrome ring; disabled dims it. -->
+<button class="chrome-glass-button" aria-label="Back">…</button>
+
+<!-- A 20px strip with a 36×5 bar near its top. Put it on a decorative element, or on the
+     button you pass to bindSheetHandle; the strip is the hit area. -->
+<button class="chrome-grabber" aria-label="Resize sheet"></button>
+
+<!-- Primary action in tinted glass. -->
+<button class="chrome-glass-button" data-prominent>Merge</button>
+
+<!-- Floating tab bar: fixed, inset, in the control-group material. bindTabBarMinimize sets data-minimized. -->
+<nav class="chrome-tab-bar" aria-label="Tabs">…</nav>
+
+<!-- Detent sheet: data-detent="medium" floats inset with every corner round; "large" fills the height
+     with the top corners round. bindSheetDetents sets it. Give it your own sheet material. -->
+<dialog class="chrome-detent-sheet" data-detent="medium">…</dialog>
+```
 
 ### Scroll edge
 
@@ -97,18 +145,26 @@ Write your own transitions as `transition: transform var(--chrome-duration) var(
 
 ## Reduce transparency preference
 
+Three levels: `default` (glass), `tinted` (fills 97% opaque, blur kept: the step Apple calls tinted glass) and `solid` (opaque, no blur, strong edges).
+
 ```js
 import { chromePreference } from "glass-controls";
-const pref = chromePreference("myapp.solidChrome"); // localStorage key
-pref.get();      // boolean; false when storage is unavailable
-pref.set(true);  // saves, then applies; storage errors are swallowed
-pref.apply();    // sets or clears <html data-chrome="solid"> from the saved value
+const pref = chromePreference("myapp.solidChrome", { // localStorage key
+  fallback: "solid", fallbackPlatforms: ["Linux"],  // optional: the level when nothing is saved, and where
+});
+pref.level();          // "default" | "tinted" | "solid"
+pref.setLevel("tinted"); // saves, then applies; storage errors are swallowed
+pref.get();            // boolean: level() === "solid"
+pref.set(true);        // setLevel("solid"), or "default" for false
+pref.apply();          // sets or clears <html data-chrome> from the saved value
 ```
 
-It also applies when another window changes the key (`storage` event). To avoid a flash of translucent chrome, load the boot script in `<head>`, before the CSS, with the same key:
+Saved values are `"1"` (solid), `"tinted"` and `"0"` (default). Turning solid off saves `"0"`, so a solid fallback can't bring it back. The fallback applies where `navigator.userAgent` contains one of the platform words; Android never counts as Linux. No words means everywhere. Use it to start Linux builds solid, where WebKitGTK's blur is slow.
+
+It also applies when another window changes the key (`storage` event). To avoid a flash of translucent chrome, load the boot script in `<head>`, before the CSS, with the same key and fallback:
 
 ```html
-<script src="chrome-boot.js" data-key="myapp.solidChrome"></script>
+<script src="chrome-boot.js" data-key="myapp.solidChrome" data-fallback="solid" data-fallback-platforms="Linux"></script>
 ```
 
 With Vite, import it as `glass-controls/chrome-boot.js?url` or copy it into `public/`.
@@ -138,6 +194,8 @@ const ok = await confirmAction({
   title: "Delete session?", confirmLabel: "Delete", destructive: true,
   trigger: button, signal,               // focus returns to trigger; abort cancels
   onConfirm: async () => deleteSession(), // optional pending action; a rejection keeps the dialog open
+  content: methodLabel,                  // optional element shown under the message (e.g. a <select>);
+                                         // keep a reference and read it after the promise resolves
 });
 
 // One-button alert in the same sheet (role="alertdialog"). OK, Escape and the scrim all close it;
@@ -177,6 +235,7 @@ Plain-JS gestures and platform glue with no markup of their own. Your app keeps 
 import {
   bindSeparator, bindSheetHandle, bindDrawer, dismissDialog, vModalDialog,
   bindPullRefresh, installAndroidBack, interceptSelects, selectChoices, installStatusBarTap,
+  bindSheetDetents, bindTabBarMinimize,
 } from "glass-controls";
 
 // A role="separator" that resizes a pane. Pointer drag (with capture; a press focuses it), arrows (Shift for a bigger
@@ -223,7 +282,28 @@ interceptSelects(select => openSheet(selectChoices(select)));
 // iOS: the native shell dispatches a `statusbartap` window event; this scrolls the scrolled pane
 // under the screen centre back to the top. Returns a function that removes the listener.
 installStatusBarTap();
+
+// Sheet detents on a grab handle: a swipe up goes one detent larger, a swipe down one smaller, and a swipe
+// down from the smallest calls onDismiss. A tap or keyboard activation toggles smallest and largest.
+const detents = bindSheetDetents(sheet, handle, { detents: ["medium", "large"], initial: "medium", onChange, onDismiss });
+detents.set("large"); detents.get();
+
+// Shrinks a .chrome-tab-bar while its content scrolls down; any scroll up, or the top, restores it.
+bindTabBarMinimize(scroller, tabBar, { threshold: 8 });
 ```
+
+## Design rules
+
+The tokens can't enforce these; reviews should.
+
+- **No glass on glass.** Glass floats over content, never over other glass. A menu opened from a toolbar is the one exception: it is transient. Inside a sheet, use opaque rows and plain buttons, not `.chrome-glass-button`.
+- **Blur budget.** Keep two or three blurred surfaces on screen at once. Each backdrop filter is a compositing pass, and on iPhone a list scrolling under several of them drops frames. Never animate a blur radius; animate opacity, scale or translate.
+- **Concentric corners.** A shape inside another keeps the same centre of curvature: inner radius = outer radius − padding. A row with 6px of padding inside a 26px group has a 20px radius: `calc(var(--grouped-radius) - 6px)`. A capsule inside a capsule stays a capsule.
+- **Glass is for navigation and actions.** Content people read or edit stays opaque.
+- **Status needs a shape as well as a colour.** Pair a status colour with an icon or glyph, so Differentiate Without Color and colour blindness lose nothing.
+- **Use native controls first.** WebKit draws the iOS switch for `<input type="checkbox" switch>`; native `<select>`, date and colour inputs already match the platform.
+- **Smart Invert.** Under `@media (inverted-colors: inverted)` the system inverts the page. Re-invert photos and video in your own content (`filter: invert(1) hue-rotate(180deg)`); leave the chrome alone.
+- **Real material behind the window on a Mac.** CSS blur only blurs the page. For a sidebar that shows the desktop through it, give the window a native material (Tauri `windowEffects`, the `sidebar` effect) and draw that pane transparent. Keep the CSS glass for controls that float over content.
 
 ## Contracts
 
@@ -235,7 +315,7 @@ npx playwright install chromium webkit
 npm test
 ```
 
-`npm test` also renders `catalog.html` and writes a screenshot of every role, the menu, the confirmation and the alert, in light and dark and in default and solid, to `catalog/<browser>/*.png` (gitignored). It also writes `motion-default*.png` and `motion-reduced*.png` for the menu, the centered sheet, the phone sheet and a busy Refresh button.
+`npm test` also renders `catalog.html` and writes a screenshot of every role, the phone layout, the menu, the confirmation (plain and with content) and the alert, in light and dark and in default, tinted and solid, to `catalog/<browser>/*.png` (gitignored). It also writes `motion-default*.png` and `motion-reduced*.png` for the menu, the centered sheet, the phone sheet and a busy Refresh button.
 
 The contracts also check that, with reduced motion emulated (media query and `data-motion`), a menu and a confirmation open and close at once with `0s` computed durations and unchanged focus.
 
@@ -243,7 +323,9 @@ Each scenario also fails on any `console.error` or uncaught page error. Apps tes
 
 ## Catalog
 
-`npm run catalog` serves `catalog.html` with Vite. It shows each role over a busy background, the controls (menu, confirmation, alert, Refresh), a scroll-edge section (scroll edge, pressed fill, hairline, sizes and type), a Motion section and Reduce transparency and Reduce motion toggles. Follow the system light/dark setting.
+`npm run catalog:ios` (macOS with Xcode) serves the catalog and screenshots each section in Safari on an iOS Simulator, light and dark, to `catalog/ios/`. Playwright's WebKit is not the iPhone web view: check these before a release too.
+
+`npm run catalog` serves `catalog.html` with Vite. It shows each role over a busy background, the controls (menu, confirmation, alert, Refresh), a scroll-edge section (scroll edge, pressed fill, hairline, sizes and type), a phone layout section (grouped list, search, glass buttons, grabber, tab bar, detents), a confirmation with content, a Motion section and Reduce transparency, More opaque glass and Reduce motion toggles. Follow the system light/dark setting.
 
 ## Changing the package
 

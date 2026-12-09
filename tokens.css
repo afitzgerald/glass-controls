@@ -47,6 +47,9 @@
   --control-group-shadow: inset 0 1px 3px #ffffff25, 0 2px 9px #0002;
   --control-group-blur: var(--chrome-nofilter, blur(18px) saturate(1.3));
   --control-group-selected: light-dark(#8882, #0005);
+  /* Prominent glass: the accent through the same material, for a primary action (data-prominent). */
+  --control-group-tint: color-mix(in srgb, var(--chrome-focus) var(--chrome-mix, 85%), transparent);
+  --control-group-tint-fg: #fff;
 
   /* Sheet: a modal panel over a scrim (dialogs, settings and create sheets, phone bottom sheets).
      The radius is for a centered panel; --sheet-radius-phone rounds the top corners of a bottom sheet. */
@@ -60,6 +63,24 @@
   --sheet-blur: var(--chrome-nofilter, blur(24px));
   --sheet-scrim: light-dark(#0003, #0005);
   --sheet-scrim-phone: #00000052;
+  --grabber-fill: light-dark(#c7c7cc, #5a5a5e);  /* the 36x5 bar at the top of a bottom sheet (.chrome-grabber) */
+
+  /* Phone layout: inset grouped lists, the search field, the floating tab bar and the phone row menu.
+     Opaque or tinted, never blurred, so solid mode leaves them as they are. */
+  --grouped-background: light-dark(#f2f2f7, #1c1c1e); /* behind an inset grouped list */
+  --grouped-cell: light-dark(#fff, #2c2c2e);          /* a group's rows */
+  --grouped-radius: 26px;                             /* a group's corners */
+  --search-fill: light-dark(#7676801f, #7676803d);    /* capsule search field, over any background */
+  --search-height: 44px;
+  --tab-bar-height: 62px;                             /* floating tab bar (.chrome-tab-bar); control-group material */
+  --tab-bar-height-minimized: 44px;                   /* while content scrolls down (bindTabBarMinimize) */
+  --tab-bar-inset: 21px;                              /* gap to the screen edges */
+  --tab-bar-bottom: max(14px, calc(env(safe-area-inset-bottom) - 12px)); /* above the home indicator */
+  --sheet-detent-medium: 50dvh;                       /* a sheet's half-height detent (.chrome-detent-sheet) */
+  --sheet-inset: 8px;                                 /* a medium-detent sheet floats this far from the edges */
+  --phone-menu-width: 250px;
+  --phone-menu-radius: 36px;
+  --phone-menu-row-height: 42px;
 
   /* Motion. Durations and easings the apps repeat: .1-.15s for small state changes, .16-.22s for panels,
      0.75-1s for spinners. --chrome-scale-from and --chrome-slide-from are the transforms a surface
@@ -73,6 +94,30 @@
   --chrome-slide-from: 100%;      /* bottom sheet start offset */
   --chrome-busy-opacity: 1;       /* a busy control keeps full opacity while it spins */
 }
+
+/* Focus follows the system accent colour where the engine exposes it (WebKit on Apple platforms). */
+@supports (color: -apple-system-control-accent) {
+  :root { --chrome-focus: -apple-system-control-accent; }
+}
+
+/* Dynamic Type, opt in with <html data-chrome-type="dynamic"> on iOS: chrome text and touch sizes follow
+   the system text size (and Bold Text) through the body text style. Sizes keep their defaults as minimums.
+   On a Mac the body style is 13px, so leave it off there. */
+@supports (font: -apple-system-body) {
+  :root[data-chrome-type="dynamic"] {
+    font: -apple-system-body;
+    --chrome-font-nav: 1rem;           /* 17px at the default size */
+    --chrome-font-label: .765rem;      /* 13px */
+    --chrome-font-caption: .647rem;    /* 11px */
+    --chrome-hit-target: max(44px, 2.59rem);
+    --search-height: max(44px, 2.59rem);
+    --phone-menu-row-height: max(42px, 2.47rem);
+    --tab-bar-height: max(62px, 3.65rem);
+  }
+}
+
+/* More opaque glass, a step between the default and solid: fills nearly opaque, blur kept. */
+:root[data-chrome="tinted"] { --chrome-mix: 97%; }
 
 /* Reduced motion: durations drop to zero, transforms are removed and spinners stop.
    The attribute covers WebViews that do not expose the media feature. */
@@ -122,8 +167,71 @@
     --sheet-solid: Canvas; --sheet-fg: CanvasText;
     --sheet-scrim: color-mix(in srgb, CanvasText 45%, transparent);
     --sheet-scrim-phone: color-mix(in srgb, CanvasText 45%, transparent);
+    --grabber-fill: CanvasText;
+    --grouped-background: Canvas; --grouped-cell: Canvas; --search-fill: Field;
   }
 }
+
+/* Glass button: a 44px circle (one icon) or capsule (wider content) in the control-group material,
+   for phone navigation buttons and trailing controls outside a toolbar. */
+.chrome-glass-button {
+  box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: var(--chrome-hit-target); min-height: var(--chrome-hit-target); padding: 0 12px;
+  border: .5px solid var(--control-group-border); border-radius: var(--control-group-radius);
+  background: var(--control-group-fill); color: var(--control-group-fg); box-shadow: var(--control-group-shadow);
+  -webkit-backdrop-filter: var(--control-group-blur); backdrop-filter: var(--control-group-blur);
+  font: inherit; font-size: var(--chrome-font-nav); cursor: pointer;
+}
+/* Hover and pressed tint the material instead of replacing it. */
+@media (hover: hover) {
+  .chrome-glass-button:hover { background-image: linear-gradient(var(--chrome-hover), var(--chrome-hover)); }
+}
+.chrome-glass-button:active { background-image: linear-gradient(var(--chrome-pressed), var(--chrome-pressed)); }
+.chrome-glass-button:focus-visible { outline: var(--chrome-focus-width) solid var(--chrome-focus); outline-offset: var(--chrome-focus-offset); }
+.chrome-glass-button:disabled { opacity: var(--chrome-disabled-opacity); cursor: default; background-image: none; }
+.chrome-glass-button[data-prominent] {
+  border-color: transparent; background-color: var(--control-group-tint); color: var(--control-group-tint-fg);
+}
+
+/* Floating tab bar: a capsule in the control-group material, inset from the screen edges, above the
+   home indicator. bindTabBarMinimize sets data-minimized while content scrolls down. */
+.chrome-tab-bar {
+  position: fixed; z-index: 10; left: var(--tab-bar-inset); right: var(--tab-bar-inset); bottom: var(--tab-bar-bottom);
+  box-sizing: border-box; display: flex; align-items: stretch; gap: 2px; height: var(--tab-bar-height); padding: 4px;
+  border: .5px solid var(--control-group-border); border-radius: var(--control-group-radius);
+  background: var(--control-group-fill); color: var(--control-group-fg); box-shadow: var(--control-group-shadow);
+  -webkit-backdrop-filter: var(--control-group-blur); backdrop-filter: var(--control-group-blur);
+  font-size: var(--chrome-font-caption);
+  transition: height var(--chrome-duration) var(--chrome-ease-spring), left var(--chrome-duration) var(--chrome-ease-spring), right var(--chrome-duration) var(--chrome-ease-spring);
+}
+.chrome-tab-bar[data-minimized] { height: var(--tab-bar-height-minimized); }
+
+/* Sheet detents: data-detent="medium" floats the sheet inset with every corner rounded; "large" fills
+   the height with only the top corners rounded. bindSheetDetents moves between them. */
+.chrome-detent-sheet {
+  box-sizing: border-box; overflow: auto;
+  transition: height var(--chrome-duration) var(--chrome-ease-spring), margin var(--chrome-duration) var(--chrome-ease-spring), border-radius var(--chrome-duration) var(--chrome-ease-spring);
+}
+.chrome-detent-sheet[data-detent="medium"] {
+  height: var(--sheet-detent-medium); margin: auto var(--sheet-inset) var(--sheet-inset); border-radius: var(--sheet-radius-phone);
+}
+.chrome-detent-sheet[data-detent="large"] {
+  height: calc(100dvh - env(safe-area-inset-top) - 10px); margin: auto 0 0;
+  border-radius: var(--sheet-radius-phone) var(--sheet-radius-phone) 0 0;
+}
+
+/* Grabber: a 20px strip with the bar near its top. Use it on a decorative element or on the
+   button bindSheetHandle binds; the strip is the hit area. */
+.chrome-grabber {
+  position: relative; display: block; box-sizing: border-box; width: 100%; height: 20px;
+  margin: 0; padding: 0; border: 0; background: transparent; color: inherit;
+}
+.chrome-grabber::after {
+  content: ""; position: absolute; top: 7px; left: 50%; translate: -50% 0;
+  width: 36px; height: 5px; border-radius: 3px; background: var(--grabber-fill);
+}
+.chrome-grabber:focus-visible { outline: none; }
+.chrome-grabber:focus-visible::after { outline: var(--chrome-focus-width) solid var(--chrome-focus); outline-offset: var(--chrome-focus-offset); }
 
 /* Scroll edge: hidden at the top of the scroller, fully shown after one --scroll-edge-height of scroll.
    Without scroll-driven animations the edge always shows. */

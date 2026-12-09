@@ -401,6 +401,29 @@ test("a rejected pending action reports failure and returns focus to Cancel", as
   await eventLog(page, "confirmations").toEqual([false]);
 });
 
+test("content: the caller's element sits in the sheet, joins the focus loop and keeps its value after acceptance", async ({ page }) => {
+  await page.evaluate(() => {
+    const label = document.createElement("label");
+    label.textContent = "Merge method ";
+    const select = document.createElement("select");
+    select.innerHTML = "<option>Squash</option><option>Rebase</option>";
+    label.append(select);
+    window.mergeMethod = select;
+    window.beginConfirmation({ trigger: document.getElementById("delete"), content: label });
+  });
+  const ui = confirmation(page);
+  const select = ui.panel.getByRole("combobox", { name: "Merge method" });
+  await expect(select).toBeVisible();
+  await expect(ui.cancel).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(select).toBeFocused();
+  await select.selectOption("Rebase");
+  await ui.accept.click();
+  await expectClosed(page, ui, ui.trigger);
+  await eventLog(page, "confirmations").toEqual([true]);
+  expect(await page.evaluate(() => window.mergeMethod.value)).toBe("Rebase");
+});
+
 function alert(page, title = "Sync failed") {
   const panel = page.getByRole("alertdialog", { name: title });
   return { panel, ok: panel.getByRole("button", { name: "OK", exact: true }), backdrop: page.locator(".pilot-confirm-backdrop") };
