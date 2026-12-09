@@ -35,12 +35,10 @@ test("catalog renders every role and control in each state", async ({ page }, in
   await expect(page.getByRole("button", { name: "Refresh", exact: true })).toBeVisible();
 
   for (const scheme of ["light", "dark"]) {
-    for (const mode of ["default", "solid"]) {
+    for (const mode of ["default", "tinted", "solid"]) {
       await page.emulateMedia({ colorScheme: scheme });
-      await page.evaluate(solid => {
-        if (solid !== (document.documentElement.dataset.chrome === "solid")) document.getElementById("solid").click();
-      }, mode === "solid");
-      await expect(page.locator(mode === "solid" ? "html[data-chrome=solid]" : "html:not([data-chrome])")).toHaveCount(1);
+      await page.evaluate(mode => window.catalogLevel(mode), mode);
+      await expect(page.locator(mode === "default" ? "html:not([data-chrome])" : `html[data-chrome=${mode}]`)).toHaveCount(1);
       const name = `${out}${scheme}-${mode}`;
       await page.screenshot({ path: `${name}.png`, fullPage: true });
 
@@ -56,6 +54,15 @@ test("catalog renders every role and control in each state", async ({ page }, in
       await page.screenshot({ path: `${name}-confirm.png` });
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog", { name: "Delete session?" })).toHaveCount(0);
+
+      await page.locator("#phone-layout").screenshot({ path: `${name}-phone.png` });
+
+      await page.getByRole("button", { name: "Open merge confirmation" }).click();
+      await expect(page.getByRole("dialog", { name: "Merge pull request?" }).getByRole("combobox", { name: "Merge method" })).toBeVisible();
+      await settled(page);
+      await page.screenshot({ path: `${name}-confirm-content.png` });
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog", { name: "Merge pull request?" })).toHaveCount(0);
 
       await page.getByRole("button", { name: "Open alert" }).click();
       await expect(page.getByRole("alertdialog", { name: "Sync failed" })).toBeVisible();

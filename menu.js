@@ -16,6 +16,8 @@ export { installAndroidBack } from "./android-back.js";
 export { bindPullRefresh } from "./pull-refresh.js";
 export { interceptSelects, selectChoices } from "./select-sheet.js";
 export { installStatusBarTap } from "./status-bar-tap.js";
+export { bindSheetDetents } from "./sheet-detents.js";
+export { bindTabBarMinimize } from "./tab-bar.js";
 
 export function createRowMenu() {
   const root = document.createElement("div");

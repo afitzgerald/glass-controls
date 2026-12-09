@@ -1,6 +1,6 @@
 {
   "name": "glass-controls",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Vue row menus, confirmations, alerts, toolbar controls and shared sheet, pane and phone behaviours with chrome tokens for Tauri WebViews.",
   "license": "MIT",
   "private": true,
@@ -20,7 +20,8 @@
   "scripts": {
     "build:contracts": "vite build",
     "catalog": "vite --open /catalog.html",
-    "test": "node --test 'tests/*.test.mjs' && npm run build:contracts && playwright test"
+    "test": "node --test 'tests/*.test.mjs' && npm run build:contracts && playwright test",
+    "catalog:ios": "scripts/catalog-ios.sh"
   },
   "peerDependencies": {
     "reka-ui": "^2.11.0",
