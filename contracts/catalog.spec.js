@@ -9,6 +9,7 @@ const files = {
   "/chrome-boot.js": ["application/javascript", await read("../chrome-boot.js")],
   "/tokens.css": ["text/css", await read("../tokens.css")],
   "/select.css": ["text/css", await read("../select.css")],
+  "/sidebar.css": ["text/css", await read("../sidebar.css")],
 };
 const root = new URL("../catalog/", import.meta.url).pathname;
 
@@ -59,6 +60,7 @@ test("catalog renders every role and control in each state", async ({ page }, in
       await expect(page.getByRole("dialog", { name: "Delete session?" })).toHaveCount(0);
 
       await shot(page.locator("#phone-layout"), `${name}-phone.png`);
+      await shot(page.locator("#sidebar"), `${name}-sidebar.png`);
 
       const select = page.getByRole("combobox", { name: "Thinking" });
       await select.click();
