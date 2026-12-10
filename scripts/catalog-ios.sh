@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Screenshots the catalog in Safari on an iOS Simulator, in light and dark, at each section.
 # Playwright's WebKit is not the iPhone web view: backdrop blur, safe areas and the system text
-# styles only show their real behaviour here. Look at catalog/ios/*.png before a release.
+# styles only show their real behaviour here. An optional manual check for iPhone-specific visuals, not part of npm test or CI.
 #
 # Usage: npm run catalog:ios   (macOS with Xcode; creates a "glass-controls catalog" iPhone once)
 set -euo pipefail
