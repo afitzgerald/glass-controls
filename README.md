@@ -332,7 +332,7 @@ npx playwright install chromium webkit
 npm test
 ```
 
-`npm test` also renders `catalog.html` and writes a screenshot of every role, the phone layout, the menu, the confirmation (plain and with content) and the alert, in light and dark and in default, tinted and solid, to `catalog/<browser>/*.png` (gitignored). It also writes `motion-default*.png` and `motion-reduced*.png` for the menu, the centered sheet, the phone sheet and a busy Refresh button.
+`npm test` also renders `catalog.html` and writes a screenshot of every role, the phone layout, the menu, the confirmation (plain and with content) and the alert, in light and dark and in default, tinted and solid, to `catalog/<browser>/*.png` (gitignored). It also writes `motion-default*.png` and `motion-reduced*.png` for the menu, the centered sheet, the phone sheet and a busy Refresh button. Only a local run writes them: CI sets `CI`, so it runs the same open and close checks but takes no screenshots and produces no PNGs.
 
 The contracts also check that, with reduced motion emulated (media query and `data-motion`), a menu and a confirmation open and close at once with `0s` computed durations and unchanged focus.
 
@@ -346,7 +346,8 @@ Each scenario also fails on any `console.error` or uncaught page error. Apps tes
 
 ## Changing the package
 
-- **Keep the catalog current.** Every visible control or state you add or change gets a way to show it in `catalog.html` and a screenshot in `contracts/catalog.spec.js` (light and dark, default and solid). Wait for the surface's open animation to end before the screenshot. Check the screenshots before you release.
+- **Keep the catalog current.** Every visible control or state you add or change gets a way to show it in `catalog.html` and a screenshot in `contracts/catalog.spec.js` (light and dark, default and solid). Wait for the surface's open animation to end before the screenshot.
+- **Attach the screenshots to the PR.** CI doesn't produce them. For a visible change, run `npm test` locally, look at the affected `catalog/<browser>/*.png` files, and attach them to the PR in Chromium and WebKit, light and dark: `gh pr create` or `gh pr edit` with `--attach <path>`, and the same local path in the body (`![…](<path>)`).
 - **Add a contract.** New behaviour gets a scenario in `contracts/` (or a unit test in `tests/`) that fails without it.
 - **Stay app-neutral.** Code, comments, tests and this README describe behaviour in generic terms. They don't name the apps that use the package or point into their repositories.
 - **Version.** A change that keeps every existing export working as documented, including new exports and fixes, is a point release (`0.5.0` → `0.5.1`). A change that removes or renames an export, or changes documented behaviour an app relies on, bumps the minor version (`0.5.x` → `0.6.0`). Release with a commit on `main` whose subject ends in `(X.Y.Z)`, plus a `vX.Y.Z` tag, and update the install line above.
