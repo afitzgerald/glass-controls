@@ -7,7 +7,7 @@ The package ships source. Your app compiles it with Vite and `@vitejs/plugin-vue
 ## Install
 
 ```sh
-npm install vue reka-ui github:afitzgerald/glass-controls#v0.5.3
+npm install vue reka-ui github:afitzgerald/glass-controls#v0.5.4
 ```
 
 ## Tokens
@@ -142,6 +142,23 @@ Reduced motion applies under `prefers-reduced-motion: reduce` and when the page 
 - Focus, initial focus and focus restoration don't depend on motion.
 
 Write your own transitions as `transition: transform var(--chrome-duration) var(--chrome-ease)`. Under reduced motion they run for `0s`.
+
+## Select popover
+
+`select.css` makes a `<select>` open the popover material instead of the engine's own popup. Load it after `tokens.css`, and opt in with the `glass-selects` class on an ancestor, usually the root:
+
+```css
+@import "glass-controls/tokens.css";
+@import "glass-controls/select.css";
+```
+
+```html
+<html class="glass-selects">
+```
+
+The list uses the popover tokens. A ✓ marks the current choice, and the hovered row (else the keyboard-focused one) takes the system highlight. The closed select draws its chevron as a background image, the same in every engine; a select that sets its own `background` replaces it.
+
+It needs `appearance: base-select`: Chromium 135+ and WebKit 27. An engine without it keeps its native popup, and nothing changes. A rule of your own that sets `appearance: none` on a select with a more specific selector stops it; override that with `appearance: base-select`.
 
 ## Reduce transparency preference
 

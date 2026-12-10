@@ -8,6 +8,7 @@ const files = {
   "/menu.js": ["application/javascript", await read("../.contract-build/menu.js")],
   "/chrome-boot.js": ["application/javascript", await read("../chrome-boot.js")],
   "/tokens.css": ["text/css", await read("../tokens.css")],
+  "/select.css": ["text/css", await read("../select.css")],
 };
 const root = new URL("../catalog/", import.meta.url).pathname;
 
@@ -56,6 +57,13 @@ test("catalog renders every role and control in each state", async ({ page }, in
       await expect(page.getByRole("dialog", { name: "Delete session?" })).toHaveCount(0);
 
       await page.locator("#phone-layout").screenshot({ path: `${name}-phone.png` });
+
+      const select = page.getByRole("combobox", { name: "Thinking" });
+      await select.click();
+      await expect.poll(() => select.evaluate(s => s.matches(":open"))).toBe(true);
+      await select.getByRole("option", { name: "High" }).hover();
+      await page.screenshot({ path: `${name}-select.png` });
+      await page.keyboard.press("Escape");
 
       await page.getByRole("button", { name: "Open merge confirmation" }).click();
       await expect(page.getByRole("dialog", { name: "Merge pull request?" }).getByRole("combobox", { name: "Merge method" })).toBeVisible();

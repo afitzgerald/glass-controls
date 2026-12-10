@@ -5,6 +5,7 @@
 <title>glass-controls catalog</title>
 <script src="/chrome-boot.js" data-key="catalog.solidChrome"></script>
 <link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/select.css">
 <style>
   :root { color-scheme: light dark; }
   * { box-sizing: border-box; }
@@ -142,6 +143,13 @@
     <div class="sel">Selected item</div>
     <div>Archive</div>
   </div>
+</section>
+
+<section id="select" class="stage glass-selects">
+  <p>Select popover</p>
+  <select aria-label="Thinking">
+    <option>Default</option><option>Low</option><option selected>Medium</option><option>High</option><option disabled>Max</option>
+  </select>
 </section>
 
 <section id="sheet" class="stage">
