@@ -1,7 +1,7 @@
 {
   "name": "glass-controls",
-  "version": "0.5.5",
-  "description": "Vue row menus, confirmations, alerts, toolbar controls and shared sheet, pane and phone behaviours with chrome tokens for Tauri WebViews.",
+  "version": "0.5.6",
+  "description": "Vue row menus, confirmations, alerts, toolbar controls, a compact sidebar and shared sheet, pane and phone behaviours with chrome tokens for Tauri WebViews.",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -9,7 +9,8 @@
     ".": "./menu.js",
     "./tokens.css": "./tokens.css",
     "./chrome-boot.js": "./chrome-boot.js",
-    "./select.css": "./select.css"
+    "./select.css": "./select.css",
+    "./sidebar.css": "./sidebar.css"
   },
   "files": [
     "*.js",

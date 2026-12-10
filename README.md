@@ -1,13 +1,13 @@
 # glass-controls
 
-Row menus, confirmations, a toolbar Refresh button and shared sheet, pane and phone behaviours for Tauri apps, plus shared Liquid Glass–style chrome tokens. The controls are Vue 3 components built on [Reka UI](https://reka-ui.com). A small mount API also lets non-Vue code open them. `tokens.css` defines the shared chrome material and a solid high-contrast fallback.
+Row menus, confirmations, a toolbar Refresh button, a compact sidebar and shared sheet, pane and phone behaviours for Tauri apps, plus shared Liquid Glass–style chrome tokens. The controls are Vue 3 components built on [Reka UI](https://reka-ui.com). A small mount API also lets non-Vue code open them. `tokens.css` defines the shared chrome material and a solid high-contrast fallback.
 
 The package ships source. Your app compiles it with Vite and `@vitejs/plugin-vue`, so the app keeps a single Vue runtime.
 
 ## Install
 
 ```sh
-npm install vue reka-ui github:afitzgerald/glass-controls#v0.5.5
+npm install vue reka-ui github:afitzgerald/glass-controls#v0.5.6
 ```
 
 ## Tokens
@@ -244,6 +244,56 @@ const stopTouch = markTouchInput();
 
 Your app owns commands, permission checks, stale-target validation and native integration. The controls own rendering, keyboard navigation, focus restoration and dismissal.
 
+## Compact sidebar
+
+`sidebar.css` and `bindSidebarShelf` draw a sidebar that collapses to a strip of icons. While a mouse
+rests on the strip, the full sidebar opens over the content beside it as a shelf, and the layout never
+moves. Load the CSS after `tokens.css`:
+
+```css
+@import "glass-controls/tokens.css";
+@import "glass-controls/sidebar.css";
+```
+
+```html
+<aside class="chrome-sidebar" data-compact>
+  <h2 class="chrome-sidebar-heading">Inbox</h2>
+  <button class="chrome-sidebar-item" aria-current="page">
+    <svg aria-hidden="true">…</svg><span class="chrome-sidebar-label">Review</span><span class="chrome-sidebar-count">3</span>
+  </button>
+  <div class="chrome-sidebar-full">Only in the full sidebar</div>
+</aside>
+```
+
+| Part | Full | Compact | Shelf |
+| --- | --- | --- | --- |
+| `.chrome-sidebar` | The column | `data-compact`; your layout gives it `--chrome-sidebar-compact-width` (`52px`) | `data-shelf`; `--chrome-sidebar-shelf-width` (`240px`) over the content, on `--chrome-sidebar-fill` (`Canvas`) with a hairline and a shadow |
+| `.chrome-sidebar-item` | Icon, label and count in a 32px row; hover, pressed, selected (`aria-current`, `aria-pressed`), focus and disabled from the state tokens | Icon centred | As full |
+| `.chrome-sidebar-label`, `.chrome-sidebar-full` | Shown | Hidden | Shown |
+| `.chrome-sidebar-heading` | Shown | Keeps its space, hidden | Shown |
+| `.chrome-sidebar-count` | A pill after the label; hidden when empty | A badge on the icon's corner | As full |
+
+A sidebar on the trailing edge takes `data-side="end"`, and its shelf opens towards the start. The
+shelf fades in over `--chrome-duration-fast`, so reduced motion opens it at once.
+
+```js
+import { bindSidebarShelf } from "glass-controls";
+
+// Opens the shelf (data-shelf) `delay` ms after a mouse enters a compact sidebar, and closes it
+// `delay` ms after it leaves (a number, or a function read each time, for a setting). Touch and pen never open it. Escape closes it. enabled() is checked
+// on each entry; onChange(open) reports each change. Returns close(), which closes it at once.
+const closeShelf = bindSidebarShelf(aside, {
+  delay: 150, enabled: () => aside.hasAttribute("data-compact"), onChange: open => {},
+});
+// Expanding the sidebar: remove data-compact, then closeShelf().
+```
+
+The shelf is visual only: the same elements show, so focus order and accessible names don't change.
+Give the expand control an `aria-expanded` that follows `data-compact`, not the shelf.
+
+Apps usually offer three settings: the sidebar as icons or the full list (`data-compact`), whether
+hovering shows the full list (`enabled`), and the hover delay (`delay`; 0, 150, 300 or 600 ms).
+
 ## Behaviours
 
 Plain-JS gestures and platform glue with no markup of their own. Your app keeps its classes and look. Each `bind*` function takes an optional `signal` (an `AbortSignal`) that removes its listeners.
@@ -252,7 +302,7 @@ Plain-JS gestures and platform glue with no markup of their own. Your app keeps 
 import {
   bindSeparator, bindSheetHandle, bindDrawer, dismissDialog, vModalDialog,
   bindPullRefresh, installAndroidBack, interceptSelects, selectChoices, installStatusBarTap,
-  bindSheetDetents, bindTabBarMinimize,
+  bindSheetDetents, bindTabBarMinimize, bindSidebarShelf,
 } from "glass-controls";
 
 // A role="separator" that resizes a pane. Pointer drag (with capture; a press focuses it), arrows (Shift for a bigger
@@ -342,7 +392,7 @@ Each scenario also fails on any `console.error` or uncaught page error. Apps tes
 
 `npm run catalog:ios` (macOS with Xcode) serves the catalog and screenshots each section in Safari on an iOS Simulator, light and dark, to `catalog/ios/`. It is an optional manual check, not part of `npm test` or CI: Playwright's WebKit is not the iPhone web view, so use it only when a change touches iPhone-specific visuals (backdrop blur, safe areas, system text styles).
 
-`npm run catalog` serves `catalog.html` with Vite. It shows each role over a busy background, the controls (menu, confirmation, alert, Refresh), a scroll-edge section (scroll edge, pressed fill, hairline, sizes and type), a phone layout section (grouped list, search, glass buttons, grabber, tab bar, detents), a confirmation with content, a Motion section and Reduce transparency, More opaque glass and Reduce motion toggles. Follow the system light/dark setting.
+`npm run catalog` serves `catalog.html` with Vite. It shows each role over a busy background, the controls (menu, confirmation, alert, Refresh), a scroll-edge section (scroll edge, pressed fill, hairline, sizes and type), a phone layout section (grouped list, search, glass buttons, grabber, tab bar, detents), a compact sidebar section (full, compact and shelf), a confirmation with content, a Motion section and Reduce transparency, More opaque glass and Reduce motion toggles. Follow the system light/dark setting.
 
 ## Changing the package
 

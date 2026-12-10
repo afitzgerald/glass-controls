@@ -1,0 +1,57 @@
+/* A sidebar that collapses to a compact strip of icons, and opens over the content as a shelf.
+   Put .chrome-sidebar on the sidebar column and data-compact on it while compact; the app's own
+   layout gives the column its compact width (--chrome-sidebar-compact-width). bindSidebarShelf
+   sets data-shelf while a mouse rests on it. Mark what only the full sidebar shows with
+   .chrome-sidebar-full, labels with .chrome-sidebar-label and group headings with
+   .chrome-sidebar-heading. Load it after tokens.css. */
+.chrome-sidebar {
+  --chrome-sidebar-compact-width: 52px;
+  --chrome-sidebar-shelf-width: 240px;
+  --chrome-sidebar-fill: Canvas;
+  position: relative; box-sizing: border-box; min-width: 0;
+}
+
+/* Items: an icon, a label and an optional count, in a 32px row. */
+.chrome-sidebar-item {
+  position: relative; display: flex; align-items: center; gap: 7px; box-sizing: border-box;
+  width: 100%; height: 32px; padding: 0 6px 0 8px; border: 0; border-radius: 9px;
+  background: transparent; color: inherit; font: inherit; font-size: var(--chrome-font-label);
+  text-align: start; white-space: nowrap;
+}
+.chrome-sidebar-item:hover { background: var(--chrome-hover) }
+.chrome-sidebar-item:active { background: var(--chrome-pressed) }
+.chrome-sidebar-item:is([aria-current="page"], [aria-current="true"], [aria-pressed="true"]) { background: var(--control-group-selected) }
+.chrome-sidebar-item:focus-visible { outline: var(--chrome-focus-width) solid var(--chrome-focus); outline-offset: calc(-1 * var(--chrome-focus-width)) }
+.chrome-sidebar-item:disabled { opacity: var(--chrome-disabled-opacity) }
+.chrome-sidebar-item > svg { flex: none; width: 20px; height: 20px }
+.chrome-sidebar-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis }
+.chrome-sidebar-count { flex: none; padding: 1px 5px; border-radius: 9px; background: var(--control-group-selected); font-size: 10px; line-height: 13px; font-variant-numeric: tabular-nums }
+.chrome-sidebar-count:empty { display: none }
+.chrome-sidebar-heading { margin: 0 0 2px 4px; font-size: var(--chrome-font-caption); font-weight: 650; white-space: nowrap; opacity: .6 }
+
+/* Compact: icons only, centred, a count as a corner badge. */
+.chrome-sidebar[data-compact]:not([data-shelf]) :is(.chrome-sidebar-label, .chrome-sidebar-full) { display: none }
+.chrome-sidebar[data-compact]:not([data-shelf]) .chrome-sidebar-heading { visibility: hidden }
+.chrome-sidebar[data-compact]:not([data-shelf]) .chrome-sidebar-item { justify-content: center; padding-inline: 0 }
+.chrome-sidebar[data-compact]:not([data-shelf]) .chrome-sidebar-count {
+  position: absolute; inset-block-start: 0; inset-inline-end: -3px; min-width: 15px; padding: 1px 4px;
+  box-sizing: border-box; text-align: center; font-weight: 650;
+}
+
+/* Shelf: the full sidebar over the content beside it. The column keeps its compact width. */
+.chrome-sidebar[data-compact][data-shelf] {
+  z-index: 3; width: var(--chrome-sidebar-shelf-width); max-width: 100vw;
+  background: var(--chrome-sidebar-fill);
+  border-inline-end: 1px solid var(--chrome-hairline);
+  box-shadow: 6px 0 16px #0002;
+  animation: chrome-sidebar-shelf var(--chrome-duration-fast) var(--chrome-ease);
+}
+/* A sidebar on the trailing edge opens towards the start. */
+.chrome-sidebar[data-compact][data-shelf][data-side="end"] {
+  justify-self: end; border-inline-end: 0; border-inline-start: 1px solid var(--chrome-hairline);
+  box-shadow: -6px 0 16px #0002;
+}
+@keyframes chrome-sidebar-shelf { from { opacity: 0 } }
+@media (forced-colors: active) {
+  .chrome-sidebar[data-compact][data-shelf] { border-inline-end-color: CanvasText; box-shadow: none }
+}

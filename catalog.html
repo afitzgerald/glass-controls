@@ -5,6 +5,7 @@
 <title>glass-controls catalog</title>
 <script src="/chrome-boot.js" data-key="catalog.solidChrome"></script>
 <link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/sidebar.css">
 <link rel="stylesheet" href="/select.css">
 <style>
   :root { color-scheme: light dark; }
@@ -113,6 +114,12 @@
     -webkit-backdrop-filter: var(--sheet-blur); backdrop-filter: var(--sheet-blur);
   }
   .phone-sheet h3 { margin: 4px 0 6px; font-size: var(--chrome-font-nav); }
+  .sidebars { display: flex; gap: 24px; align-items: flex-start; }
+  .sidebar-frame { display: grid; grid-template-columns: 200px 160px; height: 200px; border: 1px solid var(--chrome-hairline); border-radius: 10px; overflow: hidden; background: Canvas; color: CanvasText; }
+  .sidebar-frame:has(> [data-compact]) { grid-template-columns: var(--chrome-sidebar-compact-width, 52px) 308px; }
+  .sidebar-frame .chrome-sidebar { padding: 8px; border-inline-end: 1px solid var(--chrome-hairline); }
+  .sidebar-frame .chrome-sidebar svg { fill: none; stroke: currentColor; stroke-width: 1.5; }
+  .sidebar-frame .content { padding: 12px; }
 </style>
 <h1>glass-controls catalog</h1>
 <p>Each role over a busy background. Toggle the scheme with the system setting; toggle solid or more opaque glass here.</p>
@@ -205,6 +212,39 @@
   </div>
 </section>
 
+<section id="sidebar" class="stage">
+  <p>Compact sidebar: full, compact and shelf (hover the compact one)</p>
+  <div class="sidebars">
+    <div class="sidebar-frame" id="sidebar-full">
+      <aside class="chrome-sidebar" aria-label="Sidebar">
+        <h2 class="chrome-sidebar-heading">Inbox</h2>
+        <button class="chrome-sidebar-item" aria-current="page"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2"/></svg><span class="chrome-sidebar-label">Needs review</span><span class="chrome-sidebar-count">3</span></button>
+        <button class="chrome-sidebar-item"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2"/></svg><span class="chrome-sidebar-label">Following</span><span class="chrome-sidebar-count"></span></button>
+        <p class="chrome-sidebar-full" style="margin: 8px 4px; font-size: 11px">Only in the full sidebar</p>
+      </aside>
+      <div class="content">Content</div>
+    </div>
+    <div class="sidebar-frame" id="sidebar-compact">
+      <aside class="chrome-sidebar" data-compact aria-label="Sidebar">
+        <h2 class="chrome-sidebar-heading">Inbox</h2>
+        <button class="chrome-sidebar-item" aria-current="page"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2"/></svg><span class="chrome-sidebar-label">Needs review</span><span class="chrome-sidebar-count">3</span></button>
+        <button class="chrome-sidebar-item"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2"/></svg><span class="chrome-sidebar-label">Following</span><span class="chrome-sidebar-count"></span></button>
+        <p class="chrome-sidebar-full" style="margin: 8px 4px; font-size: 11px">Only in the full sidebar</p>
+      </aside>
+      <div class="content">Content</div>
+    </div>
+    <div class="sidebar-frame" id="sidebar-shelf">
+      <aside class="chrome-sidebar" data-compact data-shelf aria-label="Sidebar">
+        <h2 class="chrome-sidebar-heading">Inbox</h2>
+        <button class="chrome-sidebar-item" aria-current="page"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2"/></svg><span class="chrome-sidebar-label">Needs review</span><span class="chrome-sidebar-count">3</span></button>
+        <button class="chrome-sidebar-item"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2"/></svg><span class="chrome-sidebar-label">Following</span><span class="chrome-sidebar-count"></span></button>
+        <p class="chrome-sidebar-full" style="margin: 8px 4px; font-size: 11px">Only in the full sidebar</p>
+      </aside>
+      <div class="content">Content</div>
+    </div>
+  </div>
+</section>
+
 <section id="motion-demo" class="stage">
   <p>Motion</p>
   <div class="group" role="group" aria-label="Motion demos">
@@ -217,7 +257,8 @@
 </section>
 
 <script type="module">
-  import { createRowMenu, alertAction, confirmAction, mountToolbarRefresh, chromePreference, bindSheetDetents } from "/menu.js";
+  import { createRowMenu, alertAction, confirmAction, mountToolbarRefresh, chromePreference, bindSheetDetents, bindSidebarShelf } from "/menu.js";
+  bindSidebarShelf(document.querySelector("#sidebar-compact > aside"));
 
   const pref = chromePreference("catalog.solidChrome");
   const solid = document.getElementById("solid");
