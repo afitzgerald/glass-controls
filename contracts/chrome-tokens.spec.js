@@ -157,6 +157,19 @@ test("tinted glass sits between the default and solid: nearly opaque fills, blur
   expect(await alpha()).toBe(1);
 });
 
+test("the system setting attribute makes glass solid over a lighter saved preference", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  const glass = async () => [rgba(await read(page, "#glass", "backgroundColor"))[3], await read(page, "#glass", "backdropFilter")];
+  await page.evaluate(() => document.documentElement.dataset.chrome = "tinted");
+  await page.evaluate(() => document.documentElement.dataset.transparency = "reduce");
+  expect(await glass()).toEqual([1, "none"]);
+  expect(rgba(await read(page, "#probe", "borderTopColor"))[3]).toBe(1);
+  await page.evaluate(() => delete document.documentElement.dataset.transparency);
+  const [alpha, filter] = await glass();
+  expect(alpha).toBeCloseTo(.97, 2);
+  expect(filter).toContain("blur(18px)");
+});
+
 test("a prominent glass button carries the accent through the material", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   const fill = rgba(await read(page, "#prominent", "backgroundColor"));
