@@ -21,6 +21,8 @@ const settled = page => page.evaluate(() => Promise.all(document.getAnimations()
   .map(animation => animation.finished)));
 
 test("catalog renders every role and control in each state", async ({ page }, info) => {
+  // Over forty screenshots in one test: WebKit on a CI runner needs more than the 30s default.
+  test.setTimeout(180_000);
   const out = `${root}${info.project.name}/`;
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
