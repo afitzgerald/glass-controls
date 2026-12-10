@@ -340,7 +340,7 @@ Each scenario also fails on any `console.error` or uncaught page error. Apps tes
 
 ## Catalog
 
-`npm run catalog:ios` (macOS with Xcode) serves the catalog and screenshots each section in Safari on an iOS Simulator, light and dark, to `catalog/ios/`. Playwright's WebKit is not the iPhone web view: check these before a release too.
+`npm run catalog:ios` (macOS with Xcode) serves the catalog and screenshots each section in Safari on an iOS Simulator, light and dark, to `catalog/ios/`. It is an optional manual check, not part of `npm test` or CI: Playwright's WebKit is not the iPhone web view, so use it only when a change touches iPhone-specific visuals (backdrop blur, safe areas, system text styles).
 
 `npm run catalog` serves `catalog.html` with Vite. It shows each role over a busy background, the controls (menu, confirmation, alert, Refresh), a scroll-edge section (scroll edge, pressed fill, hairline, sizes and type), a phone layout section (grouped list, search, glass buttons, grabber, tab bar, detents), a confirmation with content, a Motion section and Reduce transparency, More opaque glass and Reduce motion toggles. Follow the system light/dark setting.
 
