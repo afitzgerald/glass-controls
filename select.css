@@ -1,0 +1,39 @@
+/* Select popover: a <select> inside .glass-selects opens the popover material, with a check on the
+   current choice, instead of the platform's popup. It needs appearance: base-select (Chromium 135+,
+   WebKit 27); elsewhere the native popup stays. Load tokens.css first.
+   The closed select draws its chevron as a background image, the same in every engine. A select
+   that sets its own background replaces it. */
+@supports (appearance: base-select) {
+  .glass-selects select, .glass-selects ::picker(select) { appearance: base-select; }
+  .glass-selects select {
+    padding-inline-end: 22px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='m1 1 4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 7px center / 9px no-repeat;
+  }
+  .glass-selects select::picker-icon { display: none; }
+  .glass-selects ::picker(select) {
+    box-sizing: border-box;
+    padding: 4px;
+    margin-block: 2px;
+    border: 1px solid var(--popover-border);
+    border-radius: var(--popover-radius);
+    background: var(--popover-fill);
+    box-shadow: var(--popover-shadow);
+    color: var(--popover-fg);
+    -webkit-backdrop-filter: var(--popover-blur);
+    backdrop-filter: var(--popover-blur);
+    font: 13px/1.4 system-ui, sans-serif;
+  }
+  .glass-selects select option {
+    min-height: 25px; padding: 3px 10px 3px 6px; gap: 6px; border-radius: 7px;
+    background: transparent; color: inherit;
+  }
+  .glass-selects select option::checkmark { content: "✓"; width: 1em; }
+  .glass-selects select option:not(:checked)::checkmark { visibility: hidden; }
+  /* One highlighted row: the hovered one, else the keyboard-focused one. */
+  .glass-selects select option:is(:hover, :focus-visible) {
+    outline: none; background: Highlight; color: HighlightText;
+  }
+  .glass-selects select:has(option:hover) option:focus-visible:not(:hover) { background: transparent; color: inherit; }
+  .glass-selects select option:disabled { color: GrayText; background: transparent; }
+  .glass-selects select legend { padding: 4px 10px 2px; font-size: 11px; font-weight: 600; opacity: .6; }
+}
