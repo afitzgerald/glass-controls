@@ -7,7 +7,7 @@ The package ships source. Your app compiles it with Vite and `@vitejs/plugin-vue
 ## Install
 
 ```sh
-npm install vue reka-ui github:afitzgerald/glass-controls#v0.5.4
+npm install vue reka-ui github:afitzgerald/glass-controls#v0.5.5
 ```
 
 ## Tokens
@@ -107,7 +107,7 @@ The edge is invisible at the top of the scroller and fades in over the first `--
 
 Content that people read or edit, such as diffs, terminals and forms, keeps its own opaque background. Don't use these tokens for it.
 
-The solid fallback makes fills opaque, strengthens borders and scrims, thickens the focus ring and removes the backdrop filter. It applies under `prefers-reduced-transparency: reduce`, `prefers-contrast: more` or `forced-colors: active`, and when the page sets `<html data-chrome="solid">`. Forced colors also maps every token to a system colour. Set the attribute yourself in WebViews that don't expose the media features.
+The solid fallback makes fills opaque, strengthens borders and scrims, thickens the focus ring and removes the backdrop filter. It applies under `prefers-reduced-transparency: reduce`, `prefers-contrast: more` or `forced-colors: active`, and when the page sets `<html data-chrome="solid">` (the app's own preference) or `<html data-transparency="reduce">` (the system setting). Forced colors also maps every token to a system colour. In WebViews that don't expose `prefers-reduced-transparency`, such as WebKit's, set `data-transparency="reduce"` from the system's Reduce Transparency setting. It applies the solid fallback whatever preference level `data-chrome` holds, and the saved preference stays as it is.
 
 Rules that keep their own colours can still follow the fallback. Use these hooks:
 

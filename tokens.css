@@ -133,7 +133,8 @@
 }
 
 /* Solid fallback: opaque fill, strong edge, no backdrop filter, a stronger scrim and a thicker focus ring.
-   The attribute covers WebViews that do not expose the media features. */
+   The attributes cover WebViews that do not expose the media features: data-chrome="solid" is the app's
+   own preference, data-transparency="reduce" the system setting, which wins over a lighter preference. */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   :root {
     --chrome-mix: 100%; --chrome-nofilter: none; --chrome-edge: CanvasText;
@@ -147,7 +148,7 @@
     --sheet-scrim-phone: #00000070;
   }
 }
-:root[data-chrome="solid"] {
+:root[data-chrome="solid"], :root[data-transparency="reduce"] {
   --chrome-mix: 100%; --chrome-nofilter: none; --chrome-edge: CanvasText;
   --chrome-hover: light-dark(#0000001f, #ffffff2e);
   --chrome-focus-width: 3px;
