@@ -18,7 +18,7 @@ export { interceptSelects, selectChoices } from "./select-sheet.js";
 export { installStatusBarTap } from "./status-bar-tap.js";
 export { bindSheetDetents } from "./sheet-detents.js";
 export { bindTabBarMinimize } from "./tab-bar.js";
-export { bindSidebarShelf } from "./sidebar-shelf.js";
+export { bindSidebarShelf, bindCompactSidebar } from "./sidebar-shelf.js";
 
 export function createRowMenu() {
   const root = document.createElement("div");
