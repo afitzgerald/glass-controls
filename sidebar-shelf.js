@@ -32,3 +32,19 @@ export function bindSidebarShelf(sidebar, {
   signal?.addEventListener("abort", () => clearTimeout(timer));
   return () => set(false);
 }
+
+// bindSidebarShelf plus the compact state: `compact()` says whether the sidebar is collapsed, and `sync()`
+// sets data-compact from it, closing the shelf when the sidebar expands or `enabled()` turns false.
+// Call `sync()` whenever either changes (a Vue `watch`, or after a store write); it runs once now.
+// `enabled()` adds your own condition (a setting, focus mode) to "is compact". Takes the same
+// `delay`, `onChange` and `signal` as bindSidebarShelf. Returns `{ sync, close }`.
+export function bindCompactSidebar(sidebar, { compact, enabled = () => true, ...options }) {
+  const close = bindSidebarShelf(sidebar, { ...options, enabled: () => sidebar.hasAttribute("data-compact") && enabled() });
+  const sync = () => {
+    const on = !!compact();
+    sidebar.toggleAttribute("data-compact", on);
+    if (!on || !enabled()) close();
+  };
+  sync();
+  return { sync, close };
+}

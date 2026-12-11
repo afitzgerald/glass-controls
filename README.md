@@ -291,6 +291,19 @@ const closeShelf = bindSidebarShelf(aside, {
 The shelf is visual only: the same elements show, so focus order and accessible names don't change.
 Give the expand control an `aria-expanded` that follows `data-compact`, not the shelf.
 
+`bindCompactSidebar(aside, { compact, enabled, delay, onChange, signal })` is `bindSidebarShelf` plus the
+collapsed state, for an app that keeps it in a store. `compact()` says whether the sidebar is collapsed.
+`sync()` sets `data-compact` from it and closes the shelf when the sidebar expands or `enabled()` turns
+false, so call it from the `watch` (or store write) that follows either. It returns `{ sync, close }`
+and runs `sync()` once. `enabled()` adds your own condition, such as a setting or focus mode, to being compact.
+
+```js
+const { sync } = bindCompactSidebar(aside, {
+  compact: () => store.sidebarCollapsed, enabled: () => store.sidebarShelf && !store.focusMode, delay: () => store.shelfDelayMs,
+});
+watch(() => [store.sidebarCollapsed, store.sidebarShelf, store.focusMode], sync);
+```
+
 Apps usually offer three settings: the sidebar as icons or the full list (`data-compact`), whether
 hovering shows the full list (`enabled`), and the hover delay (`delay`; 0, 150, 300 or 600 ms).
 
@@ -302,7 +315,7 @@ Plain-JS gestures and platform glue with no markup of their own. Your app keeps 
 import {
   bindSeparator, bindSheetHandle, bindDrawer, dismissDialog, vModalDialog,
   bindPullRefresh, installAndroidBack, interceptSelects, selectChoices, installStatusBarTap,
-  bindSheetDetents, bindTabBarMinimize, bindSidebarShelf,
+  bindSheetDetents, bindTabBarMinimize, bindSidebarShelf, bindCompactSidebar,
 } from "glass-controls";
 
 // A role="separator" that resizes a pane. Pointer drag (with capture; a press focuses it), arrows (Shift for a bigger

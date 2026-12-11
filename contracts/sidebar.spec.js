@@ -37,6 +37,9 @@ const test = base.extend({
     });
     await page.goto(origin);
     await page.waitForFunction(() => window.controls);
+    // Park the pointer outside the sidebar: Chromium can count the default (0, 0) as already inside it,
+    // so the first move into it would fire no pointerenter.
+    await page.mouse.move(600, 200);
     await use(page);
     expect(errors, "browser console.error and uncaught page errors").toEqual([]);
   },
@@ -125,6 +128,36 @@ test("touch, pen, a disabled shelf and a full sidebar never open it", async ({ p
     fresh.removeAttribute("data-compact");
     window.controls.bindSidebarShelf(fresh, { delay: 0 });
   });
+  await page.mouse.move(26, 40);
+  await page.waitForTimeout(100);
+  await expect(aside(page)).not.toHaveAttribute("data-shelf", /.*/);
+});
+
+test("bindCompactSidebar sets data-compact from compact(), and sync closes the shelf", async ({ page }) => {
+  await page.evaluate(() => {
+    window.state = { compact: true, enabled: true };
+    window.changes = [];
+    window.bound = window.controls.bindCompactSidebar(document.querySelector("aside"), {
+      compact: () => window.state.compact, enabled: () => window.state.enabled, delay: 0, onChange: open => window.changes.push(open),
+    });
+  });
+  await expect(aside(page)).toHaveAttribute("data-compact", "");
+  await page.mouse.move(26, 40);
+  await expect(aside(page)).toHaveAttribute("data-shelf", "");
+
+  // Turning the hover setting off closes an open shelf.
+  await page.evaluate(() => { window.state.enabled = false; window.bound.sync(); });
+  await expect(aside(page)).not.toHaveAttribute("data-shelf", /.*/);
+  await page.mouse.move(600, 200);
+
+  // Expanding clears data-compact and closes an open shelf; a full sidebar never opens one.
+  await page.evaluate(() => { window.state.enabled = true; window.bound.sync(); });
+  await page.mouse.move(26, 40);
+  await expect(aside(page)).toHaveAttribute("data-shelf", "");
+  await page.evaluate(() => { window.state.compact = false; window.bound.sync(); });
+  await expect(aside(page)).not.toHaveAttribute("data-compact", /.*/);
+  await expect(aside(page)).not.toHaveAttribute("data-shelf", /.*/);
+  await page.mouse.move(600, 200);
   await page.mouse.move(26, 40);
   await page.waitForTimeout(100);
   await expect(aside(page)).not.toHaveAttribute("data-shelf", /.*/);
