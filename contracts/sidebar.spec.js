@@ -37,6 +37,9 @@ const test = base.extend({
     });
     await page.goto(origin);
     await page.waitForFunction(() => window.controls);
+    // Park the pointer outside the sidebar: Chromium can count the default (0, 0) as already inside it,
+    // so the first move into it would fire no pointerenter.
+    await page.mouse.move(600, 200);
     await use(page);
     expect(errors, "browser console.error and uncaught page errors").toEqual([]);
   },
