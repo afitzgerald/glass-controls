@@ -162,3 +162,82 @@ test("bindCompactSidebar sets data-compact from compact(), and sync closes the s
   await page.waitForTimeout(100);
   await expect(aside(page)).not.toHaveAttribute("data-shelf", /.*/);
 });
+
+test("a mouse leaving the window across the edge, or heading for it, opens the shelf at once and the next move elsewhere closes it", async ({ page }) => {
+  await page.evaluate(() => {
+    window.state = { enabled: true };
+    window.closeShelf = window.controls.bindSidebarShelf(document.querySelector("aside"), {
+      delay: 600, enabled: () => document.querySelector("aside").hasAttribute("data-compact") && window.state.enabled, edge: {},
+    });
+  });
+  // Leaving the window across the sidebar's edge, past the narrow strip: no delay.
+  await page.evaluate(() => document.documentElement.dispatchEvent(new MouseEvent("mouseleave", { clientX: 1, clientY: 40 })));
+  await expect(aside(page)).toHaveAttribute("data-shelf", "");
+  // It closes at the first move outside the sidebar, because the pointer never entered it.
+  await page.mouse.move(600, 200);
+  await expect(aside(page)).not.toHaveAttribute("data-shelf", /.*/);
+
+  // Heading towards the edge within the shelf's width opens it; heading away does not.
+  await page.mouse.move(400, 200);
+  await page.mouse.move(380, 200);
+  await page.waitForTimeout(50);
+  await expect(aside(page)).not.toHaveAttribute("data-shelf", /.*/);
+  await page.mouse.move(230, 200, { steps: 4 });
+  await page.mouse.move(210, 200, { steps: 4 });
+  await expect(aside(page)).toHaveAttribute("data-shelf", "");
+  await page.mouse.move(600, 200);
+  await expect(aside(page)).not.toHaveAttribute("data-shelf", /.*/);
+  // Moving away from the edge inside its reach opens nothing.
+  await page.evaluate(() => { window.state.enabled = false; });
+  await page.mouse.move(190, 200);
+  await page.evaluate(() => { window.state.enabled = true; });
+  await page.mouse.move(210, 200);
+  await page.waitForTimeout(50);
+  await expect(aside(page)).not.toHaveAttribute("data-shelf", /.*/);
+  await page.mouse.move(600, 200);
+
+  // A held button is a drag, and a disabled shelf stays shut.
+  await page.mouse.move(250, 200);
+  await page.mouse.down();
+  await page.mouse.move(210, 200, { steps: 4 });
+  await expect(aside(page)).not.toHaveAttribute("data-shelf", /.*/);
+  await page.mouse.up();
+  await page.mouse.move(600, 200);
+  await page.evaluate(() => { window.state.enabled = false; });
+  await page.mouse.move(250, 200);
+  await page.mouse.move(200, 200, { steps: 4 });
+  await page.waitForTimeout(50);
+  await expect(aside(page)).not.toHaveAttribute("data-shelf", /.*/);
+});
+
+test("hold() keeps the shelf open past a pointer leaving, and the next move outside closes it", async ({ page }) => {
+  await page.evaluate(() => {
+    window.holding = true;
+    window.controls.bindSidebarShelf(document.querySelector("aside"), { delay: 50, hold: () => window.holding });
+  });
+  await page.mouse.move(26, 40);
+  await expect(aside(page)).toHaveAttribute("data-shelf", "");
+  await page.mouse.move(600, 200);
+  await page.waitForTimeout(150);
+  await expect(aside(page)).toHaveAttribute("data-shelf", "");
+  // Still held: moving about elsewhere leaves it open.
+  await page.mouse.move(620, 210);
+  await expect(aside(page)).toHaveAttribute("data-shelf", "");
+  await page.evaluate(() => { window.holding = false; });
+  await page.mouse.move(640, 220);
+  await expect(aside(page)).not.toHaveAttribute("data-shelf", /.*/);
+});
+
+test("a trailing-edge sidebar opens towards the start from its own edge", async ({ page }) => {
+  await page.evaluate(() => {
+    const side = document.querySelector("aside");
+    side.dataset.side = "end";
+    document.querySelector("main").style.gridTemplateColumns = "1fr 52px";
+    document.querySelector("main").append(side);
+    window.controls.bindSidebarShelf(side, { delay: 600, edge: { reach: 100 } });
+  });
+  await page.mouse.move(600, 200);
+  await page.mouse.move(1100, 200, { steps: 4 });
+  await page.mouse.move(1210, 200, { steps: 4 });
+  await expect(aside(page)).toHaveAttribute("data-shelf", "");
+});
