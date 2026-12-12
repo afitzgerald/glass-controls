@@ -7,7 +7,7 @@ The package ships source. Your app compiles it with Vite and `@vitejs/plugin-vue
 ## Install
 
 ```sh
-npm install vue reka-ui github:afitzgerald/glass-controls#v0.5.6
+npm install vue reka-ui github:afitzgerald/glass-controls#v0.5.8
 ```
 
 ## Tokens
@@ -290,6 +290,21 @@ const closeShelf = bindSidebarShelf(aside, {
 
 The shelf is visual only: the same elements show, so focus order and accessible names don't change.
 Give the expand control an `aria-expanded` that follows `data-compact`, not the shelf.
+
+For a strip only a few points wide, `bindSidebarShelf` (and `bindCompactSidebar`) take two more options:
+
+```js
+bindSidebarShelf(aside, {
+  // While this returns true (a row's context menu is open, say) a pointer leaving the sidebar keeps the shelf
+  // open. It closes at the first mouse move outside once hold() is false.
+  hold: () => !!document.querySelector("[role=menu]"),
+  // Opens the shelf at once, ignoring `delay`, when a mouse leaves the window across the sidebar's edge or heads
+  // towards the edge within `reach` px (default `--chrome-sidebar-shelf-width`). `side()` is "start" or "end"
+  // (default `data-side`). A held button (a drag) never opens it. A shelf opened this way closes at the first
+  // mouse move outside the sidebar.
+  edge: { reach: 300, side: () => "start" },
+});
+```
 
 `bindCompactSidebar(aside, { compact, enabled, delay, onChange, signal })` is `bindSidebarShelf` plus the
 collapsed state, for an app that keeps it in a store. `compact()` says whether the sidebar is collapsed.

@@ -5,8 +5,16 @@
 // `delay` is a number or a function, read on each move, so a hover-delay setting applies at once.
 // `enabled()` is checked on each entry (default: the sidebar has data-compact); `onChange(open)`
 // reports each change. Returns `close`, which closes it at once (call it when the sidebar expands).
+//
+// Two optional behaviours for a compact strip only a few points wide:
+// - `hold()`: while it returns true (a row's context menu is open, say) a pointer that leaves the sidebar
+//   does not close the shelf. It closes at the first mouse move outside once `hold()` is false again.
+// - `edge`: `{ reach, side }` opens the shelf at once, ignoring `delay`, when a mouse leaves the window across the
+//   sidebar's edge or heads towards the edge within `reach` px of it (default `--chrome-sidebar-shelf-width`).
+//   `side()` is "start" or "end" (default: `data-side`). A held button (a drag) never opens it. A shelf opened
+//   this way closes at the first mouse move outside the sidebar, since the pointer never entered it.
 export function bindSidebarShelf(sidebar, {
-  delay = 150, enabled = () => sidebar.hasAttribute("data-compact"), onChange, signal,
+  delay = 150, enabled = () => sidebar.hasAttribute("data-compact"), onChange, signal, hold, edge,
 } = {}) {
   let timer;
   const set = open => {
@@ -30,6 +38,47 @@ export function bindSidebarShelf(sidebar, {
     if (event.key === "Escape" && sidebar.hasAttribute("data-shelf")) set(false);
   }, options);
   signal?.addEventListener("abort", () => clearTimeout(timer));
+
+  let held = false, byEdge = false;
+  if (hold) sidebar.addEventListener("pointerleave", event => {
+    if (event.pointerType !== "mouse" || !hold()) return;
+    held = true;
+    event.stopImmediatePropagation(); // before the leave handler above, which would close the shelf
+  }, { capture: true, signal });
+  if (hold || edge) {
+    const doc = sidebar.ownerDocument;
+    const end = () => (edge.side?.() ?? sidebar.dataset.side ?? "start") === "end";
+    const reach = () => {
+      const value = typeof edge.reach === "function" ? edge.reach() : edge.reach;
+      return value ?? (parseFloat(getComputedStyle(sidebar).getPropertyValue("--chrome-sidebar-shelf-width")) || 240);
+    };
+    const open = () => { byEdge = true; clearTimeout(timer); set(true); };
+    const canOpen = () => enabled() && !sidebar.hasAttribute("data-shelf");
+    doc.addEventListener("pointermove", event => {
+      if (event.pointerType !== "mouse") return;
+      if (held) {
+        if (hold()) return;
+        held = false;
+        if (!sidebar.contains(event.target)) set(false);
+        return;
+      }
+      if (byEdge) {
+        if (!sidebar.hasAttribute("data-shelf")) byEdge = false;
+        else if (!sidebar.contains(event.target) && !hold?.()) { byEdge = false; set(false); }
+        return;
+      }
+      if (!edge || event.buttons || !canOpen()) return;
+      const away = end();
+      const toward = away ? event.movementX > 2 : event.movementX < -2;
+      const near = away ? event.clientX >= doc.defaultView.innerWidth - reach() : event.clientX <= reach();
+      if (toward && near) open();
+    }, { signal });
+    if (edge) doc.documentElement.addEventListener("mouseleave", event => {
+      const view = doc.defaultView;
+      const crossed = end() ? event.clientX >= view.innerWidth - 4 : event.clientX <= 4;
+      if (crossed && canOpen()) open();
+    }, { signal });
+  }
   return () => set(false);
 }
 
