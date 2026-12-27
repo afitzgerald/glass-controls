@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, useTemplateRef, watch } from "vue";
 import { DropdownMenuRoot } from "reka-ui";
 import MenuItems from "./MenuItems.vue";
-import css from "./menu.css?inline";
+import css from "./menu.css?raw";
 
 const props = defineProps({
   request: Object, // label, grouped items, live anchor function, and placement options
