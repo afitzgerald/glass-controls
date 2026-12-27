@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, reactive, 
 import {
   DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle,
 } from "reka-ui";
-import css from "./confirm-action.css?inline";
+import css from "./confirm-action.css?raw";
 
 const props = defineProps({
   title: String,

@@ -17,13 +17,14 @@ test.use({ viewport: { width: 900, height: 900 } });
 
 // Locally, catalog/<engine>/*.png show each role in light and dark, default and solid, for an
 // agent to check and attach to the PR. CI (which sets CI) runs the same steps without them.
-const shot = (target, path, options) => process.env.CI ? undefined : target.screenshot({ path, ...options });
+const shot = (target, path, options) => process.env.CI ? undefined : target.screenshot({ path, animations: "disabled", ...options });
 // The sheet and its scrim fade in; wait for them to rest before the screenshot.
 const settled = page => page.evaluate(() => Promise.all(document.getAnimations()
   .filter(animation => animation.effect?.target?.matches?.(".pilot-confirm, .pilot-confirm-backdrop"))
   .map(animation => animation.finished)));
 
 test("catalog renders every role and control in each state", async ({ page }, info) => {
+  if (!process.env.CI) test.setTimeout(120_000);
   const out = `${root}${info.project.name}/`;
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));

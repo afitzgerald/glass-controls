@@ -12,7 +12,7 @@ export default defineConfig({
     rollupOptions: {
       input: { menu: "menu.js" },
       preserveEntrySignatures: "strict",
-      output: { entryFileNames: "[name].js", inlineDynamicImports: true },
+      output: { entryFileNames: "[name].js", codeSplitting: false },
     },
   },
 });

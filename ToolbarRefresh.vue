@@ -1,6 +1,6 @@
 <script setup>
 import { useTemplateRef, watchEffect } from "vue";
-import css from "./toolbar-refresh.css?inline";
+import css from "./toolbar-refresh.css?raw";
 
 defineOptions({ inheritAttrs: false });
 const props = defineProps({
